@@ -6,9 +6,11 @@
 //! it in the browser using Leptos components.
 
 pub mod app;
+pub mod components;
 pub mod dispatch;
+pub mod runtime;
 
 // Re-export ui-core types for convenience
 pub use vtcode_workbench_ui_core::{
-    UiAction, UiEffect, UiSnapshot, UiState, RuntimeEvent,
+    RuntimeEvent, UiAction, UiEffect, UiSnapshot, UiState,
 };

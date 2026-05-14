@@ -1,29 +1,46 @@
 //! Main Leptos application component.
 //!
-//! Spike: renders a HelloWorld and a UiSnapshot JSON viewer.
+//! Wires together:
+//! - `LeptosAdapter` (state management)
+//! - `<Header />` (session info)
+//! - `<Timeline />` (conversation)
+//! - `<Composer />` (input)
+//! - `<StatusBar />` (status)
 
 use leptos::prelude::*;
-use vtcode_workbench_ui_core::UiSnapshot;
+
+use crate::components::composer::Composer;
+use crate::components::header::Header;
+use crate::components::status_bar::StatusBar;
+use crate::components::timeline::Timeline;
+use crate::runtime::LeptosAdapter;
 
 /// Root application component.
 #[component]
 pub fn App() -> impl IntoView {
-    // Create a default UiSnapshot to verify serde works in WASM
-    let snapshot_json = move || {
-        let snapshot = UiSnapshot::from(UiSnapshot::default());
-        serde_json::to_string_pretty(&snapshot).unwrap_or_else(|e| format!("Error: {e}"))
-    };
+    // Create the adapter that holds the state machine + signal
+    let adapter = StoredValue::new(LeptosAdapter::new());
+    let snapshot = adapter.with_value(|a| a.snapshot_signal());
+
+    // Wire actions: dispatch through adapter (uses update_value for &mut access)
+    let on_action = Callback::new(move |action| {
+        adapter.update_value(|a| {
+            let effects = a.dispatch(action);
+            // In a real app: forward effects to RuntimeBridge
+            for effect in &effects {
+                tracing::debug!(?effect, "Effect produced (spike: not forwarded)");
+            }
+        });
+    });
 
     view! {
-        <header style="padding: 1rem; background: #1a1a2e; color: #e0e0e0;">
-            <h1>"VTCode Workbench"</h1>
-            <p>"Leptos 0.8 CSR spike — renderer-agnostic UI core"</p>
-        </header>
-        <main style="padding: 1rem; font-family: monospace;">
-            <h2>"UiSnapshot (default)"</h2>
-            <pre style="background: #0d1117; color: #c9d1d9; padding: 1rem; border-radius: 8px; overflow: auto;">
-                {snapshot_json}
-            </pre>
-        </main>
+        <div class="app-root">
+            <Header snapshot=snapshot />
+            <main class="app-main">
+                <Timeline snapshot=snapshot />
+            </main>
+            <Composer snapshot=snapshot on_action=on_action />
+            <StatusBar snapshot=snapshot />
+        </div>
     }
 }
