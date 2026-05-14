@@ -1,0 +1,192 @@
+//! UiSnapshot — the complete, serializable view of UI state.
+//!
+//! This is the single type that renderers consume. It is produced by
+//! projecting the `UiState` aggregate into a flat, renderer-friendly
+//! structure.
+//!
+//! **Invariant**: `UiSnapshot` must be `Serialize + Deserialize + Clone + Debug`.
+//! It may travel over WebSocket, be stored as a golden test, etc.
+
+use std::path::PathBuf;
+
+use serde::{Deserialize, Serialize};
+
+/// Complete renderer-agnostic snapshot of the UI state.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct UiSnapshot {
+    /// Session metadata (provider, model, workspace).
+    pub session: SessionView,
+
+    /// Timeline of conversation items.
+    pub timeline: Vec<TimelineItemView>,
+
+    /// Composer input state.
+    pub composer: ComposerView,
+
+    /// Command palette overlay (None = hidden).
+    pub command_palette: Option<CommandPaletteView>,
+
+    /// File picker overlay (None = hidden).
+    pub file_picker: Option<FilePickerView>,
+
+    /// Pending approval requests.
+    pub approvals: Vec<ApprovalView>,
+
+    /// Running and recently completed tool calls.
+    pub running_tools: Vec<ToolRunView>,
+
+    /// File diffs/changes.
+    pub diffs: Vec<FileDiffView>,
+
+    /// Semantic layout panel state.
+    pub panels: PanelView,
+
+    /// Status bar items.
+    pub status_bar: StatusBarView,
+}
+
+impl Default for UiSnapshot {
+    fn default() -> Self {
+        Self {
+            session: SessionView::default(),
+            timeline: Vec::new(),
+            composer: ComposerView::default(),
+            command_palette: None,
+            file_picker: None,
+            approvals: Vec::new(),
+            running_tools: Vec::new(),
+            diffs: Vec::new(),
+            panels: PanelView::default(),
+            status_bar: StatusBarView::default(),
+        }
+    }
+}
+
+// ─── View structs ───────────────────────────────────────────────────────────
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct SessionView {
+    pub provider: String,
+    pub model: String,
+    pub workspace_name: String,
+    pub workspace_root: Option<PathBuf>,
+    pub editing_mode: String,
+    pub is_running: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct TimelineItemView {
+    pub id: String,
+    pub item_type: TimelineItemType,
+    pub content: String,
+    pub timestamp: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub enum TimelineItemType {
+    UserMessage,
+    AssistantMessage { streaming: bool },
+    ToolCall { tool_name: String, status: String },
+    SystemMessage,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct ComposerView {
+    pub text: String,
+    pub placeholder: String,
+    pub mentioned_files: Vec<String>,
+    pub is_focused: bool,
+    pub is_enabled: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct CommandPaletteView {
+    pub query: String,
+    pub suggestions: Vec<CommandSuggestionView>,
+    pub selected_index: usize,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct CommandSuggestionView {
+    pub id: String,
+    pub label: String,
+    pub description: String,
+    pub command_type: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct FilePickerView {
+    pub query: String,
+    pub suggestions: Vec<FileSuggestionView>,
+    pub selected_index: usize,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct FileSuggestionView {
+    pub path: String,
+    pub display_name: String,
+    pub relative_path: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ApprovalView {
+    pub id: String,
+    pub tool_name: String,
+    pub reason: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ToolRunView {
+    pub id: String,
+    pub tool_name: String,
+    pub status: String,
+    pub output: Option<String>,
+    pub requires_approval: bool,
+    pub elapsed_ms: Option<i64>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct FileDiffView {
+    pub path: String,
+    pub change_type: String,
+    pub is_expanded: bool,
+    pub hunks: Vec<DiffHunkView>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct DiffHunkView {
+    pub old_start: u32,
+    pub new_start: u32,
+    pub lines: Vec<DiffLineView>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct DiffLineView {
+    pub line_type: String,
+    pub content: String,
+    pub old_line: Option<u32>,
+    pub new_line: Option<u32>,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct PanelView {
+    pub active_panel: String,
+    pub sidebar_visible: bool,
+    pub inspector_visible: bool,
+    pub drawer_visible: bool,
+    pub width: u32,
+    pub height: u32,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct StatusBarView {
+    pub items: Vec<StatusBarItemView>,
+    pub message: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct StatusBarItemView {
+    pub label: String,
+    pub value: String,
+    pub tone: String,
+}

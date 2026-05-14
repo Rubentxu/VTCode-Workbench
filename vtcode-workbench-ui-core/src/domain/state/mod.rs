@@ -1,0 +1,23 @@
+//! Domain state aggregates.
+
+mod approvals;
+mod command_palette;
+mod composer;
+mod diffs;
+mod file_picker;
+mod panels;
+mod session;
+mod status;
+mod timeline;
+mod tools;
+
+pub use approvals::{ApprovalRequest, ApprovalState};
+pub use command_palette::{CommandPaletteState, CommandSuggestion};
+pub use composer::ComposerState;
+pub use diffs::{DiffHunk, DiffLine, DiffLineType, DiffState, FileDiff};
+pub use file_picker::{FilePickerState, FileSuggestion};
+pub use panels::{PanelDimensions, PanelState};
+pub use session::SessionUiState;
+pub use status::{StatusBarState, StatusItem};
+pub use timeline::{TimelineItem, TimelineState};
+pub use tools::{ToolRun, ToolState};

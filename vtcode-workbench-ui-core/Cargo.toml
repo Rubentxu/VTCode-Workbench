@@ -1,0 +1,26 @@
+[package]
+name = "vtcode-workbench-ui-core"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.92"
+description = "Renderer-agnostic UI core for VTCode Workbench — domain state, actions, effects, and runtime bridge"
+license = "MIT"
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+anyhow = { workspace = true }
+thiserror = { workspace = true }
+async-trait = { workspace = true }
+tokio = { workspace = true }
+futures = { workspace = true }
+chrono = { workspace = true }
+uuid = { workspace = true }
+tracing = { workspace = true }
+
+# VTCode types — reutilizamos directamente del repositorio original
+vtcode-commons = { workspace = true }
+
+[dev-dependencies]
+pretty_assertions = { workspace = true }
+tokio = { workspace = true, features = ["test-util", "macros"] }

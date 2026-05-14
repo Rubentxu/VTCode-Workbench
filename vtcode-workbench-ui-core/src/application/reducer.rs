@@ -1,0 +1,651 @@
+//! Reducer — pure state transitions.
+//!
+//! The reducer is a **pure function**: `(state, action) → effects`.
+//! It contains ALL UI business logic. No I/O, no async, no side effects.
+//!
+//! Design principle: **Single Responsibility (S)**
+//! The reducer is the single authority on how state changes.
+//! Renderers never mutate state directly.
+//!
+//! ## Usage
+//!
+//! ```rust,ignore
+//! let effects = reduce(&mut state, action);
+//! // effects are handed to the RuntimeBridge for execution
+//! ```
+
+use crate::domain::action::UiAction;
+use crate::domain::effect::UiEffect;
+use crate::domain::state::{
+    ApprovalRequest, ComposerState, CommandPaletteState, DiffState, FilePickerState,
+    PanelState, SessionUiState, StatusBarState, TimelineState, ToolState,
+};
+use crate::domain::types::ActivePanel;
+use crate::domain::view::UiSnapshot;
+
+/// The complete UI state — aggregate root.
+#[derive(Debug, Clone)]
+pub struct UiState {
+    pub session: SessionUiState,
+    pub timeline: TimelineState,
+    pub composer: ComposerState,
+    pub command_palette: CommandPaletteState,
+    pub file_picker: FilePickerState,
+    pub approvals: crate::domain::state::ApprovalState,
+    pub tools: ToolState,
+    pub diffs: DiffState,
+    pub panels: PanelState,
+    pub status: StatusBarState,
+}
+
+impl Default for UiState {
+    fn default() -> Self {
+        Self {
+            session: SessionUiState::default(),
+            timeline: TimelineState {
+                auto_scroll: true,
+                ..Default::default()
+            },
+            composer: ComposerState {
+                placeholder: "Send a message...".to_string(),
+                is_focused: true,
+                ..Default::default()
+            },
+            command_palette: CommandPaletteState::default(),
+            file_picker: FilePickerState::default(),
+            approvals: crate::domain::state::ApprovalState::default(),
+            tools: ToolState::default(),
+            diffs: DiffState::default(),
+            panels: PanelState::default(),
+            status: StatusBarState::default(),
+        }
+    }
+}
+
+impl UiState {
+    /// Project the current state into a renderable snapshot.
+    pub fn to_snapshot(&self) -> UiSnapshot {
+        use crate::domain::view::*;
+        use crate::domain::types::ToolCallStatus;
+
+        UiSnapshot {
+            session: SessionView {
+                provider: self.session.provider.clone(),
+                model: self.session.model.clone(),
+                workspace_name: self.session.workspace_name.clone(),
+                workspace_root: self.session.workspace_root.clone(),
+                editing_mode: self.session.editing_mode.to_string(),
+                is_running: self.session.is_running,
+            },
+
+            timeline: self
+                .timeline
+                .items
+                .iter()
+                .map(|item| match item {
+                    crate::domain::state::TimelineItem::UserMessage { text, timestamp } => {
+                        TimelineItemView {
+                            id: format!("user-{}", timestamp.timestamp_millis()),
+                            item_type: TimelineItemType::UserMessage,
+                            content: text.clone(),
+                            timestamp: timestamp.to_rfc3339(),
+                        }
+                    }
+                    crate::domain::state::TimelineItem::AssistantMessage {
+                        id,
+                        content,
+                        streaming,
+                        timestamp,
+                    } => TimelineItemView {
+                        id: id.clone(),
+                        item_type: TimelineItemType::AssistantMessage { streaming: *streaming },
+                        content: content.clone(),
+                        timestamp: timestamp.to_rfc3339(),
+                    },
+                    crate::domain::state::TimelineItem::ToolCall {
+                        id,
+                        tool_name,
+                        status,
+                    } => TimelineItemView {
+                        id: id.to_string(),
+                        item_type: TimelineItemType::ToolCall {
+                            tool_name: tool_name.clone(),
+                            status: match status {
+                                ToolCallStatus::Pending => "pending".to_string(),
+                                ToolCallStatus::Running => "running".to_string(),
+                                ToolCallStatus::Completed => "completed".to_string(),
+                                ToolCallStatus::Failed => "failed".to_string(),
+                            },
+                        },
+                        content: String::new(),
+                        timestamp: String::new(),
+                    },
+                    crate::domain::state::TimelineItem::SystemMessage { text, timestamp } => {
+                        TimelineItemView {
+                            id: format!("sys-{}", timestamp.timestamp_millis()),
+                            item_type: TimelineItemType::SystemMessage,
+                            content: text.clone(),
+                            timestamp: timestamp.to_rfc3339(),
+                        }
+                    }
+                })
+                .collect(),
+
+            composer: ComposerView {
+                text: self.composer.text.clone(),
+                placeholder: self.composer.placeholder.clone(),
+                mentioned_files: self
+                    .composer
+                    .mentioned_files
+                    .iter()
+                    .map(|p| p.display().to_string())
+                    .collect(),
+                is_focused: self.composer.is_focused,
+                is_enabled: !self.session.is_running,
+            },
+
+            command_palette: if self.command_palette.is_open {
+                Some(CommandPaletteView {
+                    query: self.command_palette.query.clone(),
+                    suggestions: self
+                        .command_palette
+                        .suggestions
+                        .iter()
+                        .map(|s| CommandSuggestionView {
+                            id: s.id.clone(),
+                            label: s.label.clone(),
+                            description: s.description.clone(),
+                            command_type: format!("{:?}", s.command_type),
+                        })
+                        .collect(),
+                    selected_index: self.command_palette.selected_index,
+                })
+            } else {
+                None
+            },
+
+            file_picker: if self.file_picker.is_open {
+                Some(FilePickerView {
+                    query: self.file_picker.query.clone(),
+                    suggestions: self
+                        .file_picker
+                        .suggestions
+                        .iter()
+                        .map(|s| FileSuggestionView {
+                            path: s.path.display().to_string(),
+                            display_name: s.display_name.clone(),
+                            relative_path: s.relative_path.clone(),
+                        })
+                        .collect(),
+                    selected_index: self.file_picker.selected_index,
+                })
+            } else {
+                None
+            },
+
+            approvals: self
+                .approvals
+                .pending
+                .iter()
+                .map(|a| ApprovalView {
+                    id: a.id.to_string(),
+                    tool_name: a.tool_name.clone(),
+                    reason: a.reason.clone(),
+                })
+                .collect(),
+
+            running_tools: self
+                .tools
+                .running
+                .iter()
+                .map(|t| {
+                    let elapsed = t
+                        .completed_at
+                        .map(|c| (c - t.started_at).num_milliseconds())
+                        .unwrap_or_else(|| (chrono::Utc::now() - t.started_at).num_milliseconds());
+                    ToolRunView {
+                        id: t.id.to_string(),
+                        tool_name: t.tool_name.clone(),
+                        status: match t.status {
+                            ToolCallStatus::Pending => "pending".to_string(),
+                            ToolCallStatus::Running => "running".to_string(),
+                            ToolCallStatus::Completed => "completed".to_string(),
+                            ToolCallStatus::Failed => "failed".to_string(),
+                        },
+                        output: t.output.clone(),
+                        requires_approval: t.requires_approval,
+                        elapsed_ms: Some(elapsed),
+                    }
+                })
+                .collect(),
+
+            diffs: self
+                .diffs
+                .changes
+                .iter()
+                .map(|d| FileDiffView {
+                    path: d.path.display().to_string(),
+                    change_type: format!("{:?}", d.change_type),
+                    is_expanded: d.is_expanded,
+                    hunks: d
+                        .hunks
+                        .iter()
+                        .map(|h| DiffHunkView {
+                            old_start: h.old_start,
+                            new_start: h.new_start,
+                            lines: h
+                                .lines
+                                .iter()
+                                .map(|l| DiffLineView {
+                                    line_type: format!("{:?}", l.line_type),
+                                    content: l.content.clone(),
+                                    old_line: l.old_line,
+                                    new_line: l.new_line,
+                                })
+                                .collect(),
+                        })
+                        .collect(),
+                })
+                .collect(),
+
+            panels: PanelView {
+                active_panel: format!("{:?}", self.panels.active_panel),
+                sidebar_visible: self.panels.dimensions.sidebar_width.is_some(),
+                inspector_visible: self.panels.dimensions.inspector_width.is_some(),
+                drawer_visible: self.panels.dimensions.drawer_height.is_some(),
+                width: self.panels.dimensions.total_width,
+                height: self.panels.dimensions.total_height,
+            },
+
+            status_bar: StatusBarView {
+                items: self
+                    .status
+                    .items
+                    .iter()
+                    .map(|i| StatusBarItemView {
+                        label: i.label.clone(),
+                        value: i.value.clone(),
+                        tone: format!("{:?}", i.tone),
+                    })
+                    .collect(),
+                message: self.status.message.clone(),
+            },
+        }
+    }
+}
+
+// ─── Pure reducer function ──────────────────────────────────────────────────
+
+/// Apply a user action to the state and return effects.
+///
+/// This is a **pure function** — no I/O, no async, no side effects.
+/// The returned effects are handed to the RuntimeBridge.
+pub fn reduce(state: &mut UiState, action: UiAction) -> Vec<UiEffect> {
+    match action {
+        // ─── Composer ───────────────────────────────────────────────────
+        UiAction::SubmitMessage { text } => {
+            if text.trim().is_empty() {
+                return Vec::new();
+            }
+
+            state.timeline.push_user_message(text.clone());
+            state.composer.clear();
+            state.session.start_run();
+
+            vec![UiEffect::SendMessageToAgent { text }]
+        }
+
+        UiAction::InsertText { text } => {
+            state.composer.insert(&text);
+            Vec::new()
+        }
+
+        UiAction::CancelCurrentRun => {
+            state.session.end_run();
+            vec![UiEffect::CancelRun]
+        }
+
+        // ─── Overlays ───────────────────────────────────────────────────
+        UiAction::OpenCommandPalette => {
+            state.command_palette.open();
+            vec![UiEffect::LoadSlashCommands]
+        }
+
+        UiAction::CloseOverlay => {
+            state.command_palette.close();
+            state.file_picker.close();
+            Vec::new()
+        }
+
+        UiAction::RunSlashCommand { command } => {
+            state.command_palette.close();
+            state.session.start_run();
+            // Slash commands are handled by sending as a message
+            vec![UiEffect::SendMessageToAgent { text: format!("/{command}") }]
+        }
+
+        UiAction::SelectSuggestion { id } => {
+            if state.command_palette.is_open {
+                if let Some(suggestion) = state
+                    .command_palette
+                    .suggestions
+                    .iter()
+                    .find(|s| s.id == id.as_str())
+                    .cloned()
+                {
+                    state.command_palette.close();
+                    state.session.start_run();
+                    return vec![UiEffect::SendMessageToAgent {
+                        text: format!("/{}", suggestion.label),
+                    }];
+                }
+            }
+            Vec::new()
+        }
+
+        // ─── File references ────────────────────────────────────────────
+        UiAction::OpenFilePicker => {
+            state.file_picker.open();
+            if let Some(root) = &state.session.workspace_root {
+                vec![UiEffect::LoadFileSuggestions {
+                    query: String::new(),
+                    workspace_root: root.clone(),
+                }]
+            } else {
+                Vec::new()
+            }
+        }
+
+        UiAction::MentionFile { path } => {
+            state.composer.mention_file(path);
+            state.file_picker.close();
+            Vec::new()
+        }
+
+        // ─── Tool calls ─────────────────────────────────────────────────
+        UiAction::AcceptToolCall { id } => {
+            state.approvals.remove(&id);
+            vec![UiEffect::ApproveToolCall { id }]
+        }
+
+        UiAction::RejectToolCall { id } => {
+            state.approvals.remove(&id);
+            vec![UiEffect::RejectToolCall { id }]
+        }
+
+        // ─── Session lifecycle ──────────────────────────────────────────
+        UiAction::CompactContext => {
+            vec![UiEffect::CompactContext]
+        }
+
+        UiAction::ResumeSession { id } => {
+            vec![UiEffect::ResumeSession { id }]
+        }
+
+        UiAction::ForkSession { id } => {
+            vec![UiEffect::ForkSession { id }]
+        }
+
+        // ─── Navigation ─────────────────────────────────────────────────
+        UiAction::ScrollTimeline { delta } => {
+            state.timeline.scroll(delta);
+            Vec::new()
+        }
+
+        UiAction::FocusComposer => {
+            state.composer.is_focused = true;
+            state.panels.focus(ActivePanel::Composer);
+            Vec::new()
+        }
+
+        UiAction::FocusTimeline => {
+            state.composer.is_focused = false;
+            state.panels.focus(ActivePanel::Timeline);
+            Vec::new()
+        }
+
+        // ─── Layout ─────────────────────────────────────────────────────
+        UiAction::Resize { width, height } => {
+            state.panels.resize(width, height);
+            Vec::new()
+        }
+
+        UiAction::ToggleEditingMode => {
+            state.session.editing_mode = match state.session.editing_mode {
+                crate::domain::types::EditingMode::Edit => crate::domain::types::EditingMode::Plan,
+                crate::domain::types::EditingMode::Plan => crate::domain::types::EditingMode::Edit,
+            };
+            Vec::new()
+        }
+
+        UiAction::SetEditingMode { mode } => {
+            state.session.editing_mode = mode;
+            Vec::new()
+        }
+    }
+}
+
+/// Apply a runtime event to the state.
+///
+/// This is also a pure function — it only mutates state, no effects.
+pub fn apply_runtime_event(state: &mut UiState, event: crate::domain::event::RuntimeEvent) {
+    use crate::domain::event::RuntimeEvent;
+
+    match event {
+        RuntimeEvent::AssistantDelta { content } => {
+            state.timeline.append_assistant_delta(&content);
+        }
+
+        RuntimeEvent::AssistantComplete => {
+            state.timeline.finalize_assistant_message();
+            state.session.end_run();
+        }
+
+        RuntimeEvent::ToolCallRequested {
+            id,
+            tool_name,
+            args,
+            requires_approval,
+        } => {
+            state
+                .tools
+                .add_pending(id.clone(), tool_name.clone(), args, requires_approval);
+            state.timeline.push_tool_call(id.clone(), tool_name.clone());
+
+            if requires_approval {
+                state.approvals.add(ApprovalRequest {
+                    id: id.clone(),
+                    tool_name: tool_name.clone(),
+                    reason: format!("Tool '{}' requires approval", tool_name),
+                    args: serde_json::Value::Null,
+                });
+            }
+        }
+
+        RuntimeEvent::ToolCallOutput { id, output, .. } => {
+            state.tools.append_output(&id, &output);
+        }
+
+        RuntimeEvent::ToolCallComplete { id, status } => {
+            let success = matches!(status, crate::domain::types::ToolCallStatus::Completed);
+            state.tools.complete(&id, success);
+        }
+
+        RuntimeEvent::ApprovalRequired {
+            id,
+            tool_name,
+            reason,
+            args,
+        } => {
+            state.approvals.add(ApprovalRequest {
+                id,
+                tool_name,
+                reason,
+                args,
+            });
+        }
+
+        RuntimeEvent::SessionStarted { id } => {
+            state.session.id = Some(id);
+            state.session.is_initialized = true;
+        }
+
+        RuntimeEvent::SessionEnded => {
+            state.session.is_running = false;
+        }
+
+        RuntimeEvent::SessionMetadata {
+            provider,
+            model,
+            workspace,
+            workspace_root,
+        } => {
+            state.session.provider = provider;
+            state.session.model = model;
+            state.session.workspace_name = workspace;
+            state.session.workspace_root = Some(workspace_root);
+        }
+
+        RuntimeEvent::ContextCompacted => {
+            // Could add a system message to timeline
+        }
+
+        RuntimeEvent::FilesChanged { changes } => {
+            use crate::domain::state::FileDiff;
+
+            for change in changes {
+                state.diffs.upsert(FileDiff {
+                    path: change.path.clone(),
+                    change_type: change.change_type,
+                    hunks: Vec::new(), // Full diff hunks come from a separate event
+                    is_expanded: false,
+                });
+            }
+        }
+
+        RuntimeEvent::StatusUpdate { message } => {
+            state.status.message = Some(message);
+        }
+
+        RuntimeEvent::ReasoningStage { stage } => {
+            if let Some(s) = &stage {
+                state.status.set_item("reasoning", s, crate::domain::types::StatusTone::Info);
+            }
+        }
+
+        RuntimeEvent::EditingModeChanged { mode } => {
+            state.session.editing_mode = mode;
+        }
+
+        RuntimeEvent::Error { message } => {
+            state.status.set_item("error", &message, crate::domain::types::StatusTone::Error);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::domain::action::UiAction;
+    use crate::domain::effect::UiEffect;
+    use crate::domain::event::RuntimeEvent;
+    use crate::domain::types::ToolCallId;
+
+    #[test]
+    fn submit_message_adds_to_timeline_and_produces_effect() {
+        let mut state = UiState::default();
+
+        let effects = reduce(&mut state, UiAction::SubmitMessage {
+            text: "hello agent".to_string(),
+        });
+
+        assert_eq!(effects.len(), 1);
+        assert!(matches!(&effects[0], UiEffect::SendMessageToAgent { text } if text == "hello agent"));
+        assert_eq!(state.timeline.len(), 1);
+        assert!(state.composer.text.is_empty());
+        assert!(state.session.is_running);
+    }
+
+    #[test]
+    fn submit_empty_message_is_ignored() {
+        let mut state = UiState::default();
+
+        let effects = reduce(&mut state, UiAction::SubmitMessage {
+            text: "   ".to_string(),
+        });
+
+        assert!(effects.is_empty());
+        assert!(state.timeline.is_empty());
+    }
+
+    #[test]
+    fn assistant_delta_appends_to_timeline() {
+        let mut state = UiState::default();
+
+        apply_runtime_event(&mut state, RuntimeEvent::AssistantDelta {
+            content: "Hello ".to_string(),
+        });
+        apply_runtime_event(&mut state, RuntimeEvent::AssistantDelta {
+            content: "world".to_string(),
+        });
+
+        assert_eq!(state.timeline.len(), 1);
+    }
+
+    #[test]
+    fn assistant_complete_ends_run() {
+        let mut state = UiState::default();
+        state.session.start_run();
+
+        apply_runtime_event(&mut state, RuntimeEvent::AssistantDelta {
+            content: "response".to_string(),
+        });
+        apply_runtime_event(&mut state, RuntimeEvent::AssistantComplete);
+
+        assert!(!state.session.is_running);
+    }
+
+    #[test]
+    fn tool_call_with_approval_creates_approval_request() {
+        let mut state = UiState::default();
+        let id = ToolCallId::new();
+
+        apply_runtime_event(&mut state, RuntimeEvent::ToolCallRequested {
+            id: id.clone(),
+            tool_name: "shell".to_string(),
+            args: serde_json::json!({"command": "rm -rf /"}),
+            requires_approval: true,
+        });
+
+        assert!(state.approvals.has_pending());
+
+        let effects = reduce(&mut state, UiAction::AcceptToolCall { id: id.clone() });
+        assert!(matches!(&effects[0], UiEffect::ApproveToolCall { .. }));
+        assert!(!state.approvals.has_pending());
+    }
+
+    #[test]
+    fn snapshot_is_serializable() {
+        let state = UiState::default();
+        let snapshot = state.to_snapshot();
+
+        let json = serde_json::to_string(&snapshot).unwrap();
+        let deserialized: UiSnapshot = serde_json::from_str(&json).unwrap();
+
+        assert_eq!(deserialized.timeline.len(), snapshot.timeline.len());
+    }
+
+    #[test]
+    fn toggle_editing_mode_cycles() {
+        use crate::domain::types::EditingMode;
+
+        let mut state = UiState::default();
+        assert_eq!(state.session.editing_mode, EditingMode::Edit);
+
+        reduce(&mut state, UiAction::ToggleEditingMode);
+        assert_eq!(state.session.editing_mode, EditingMode::Plan);
+
+        reduce(&mut state, UiAction::ToggleEditingMode);
+        assert_eq!(state.session.editing_mode, EditingMode::Edit);
+    }
+}

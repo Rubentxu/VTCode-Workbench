@@ -817,6 +817,11 @@ GEMINI.md
 vtcode.toml
 
 plans/
+# Workbench local docs (not for upstream)
+specs/
+docs/workbench/
+justfile
+.tool-versions
 .vtcode/tool-policy.json
 .vtcode/state/
 .vtcode/tasks/

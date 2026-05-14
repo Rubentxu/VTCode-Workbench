@@ -1,0 +1,17 @@
+[package]
+name = "vtcode-workbench-desktop"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.92"
+description = "Tauri desktop host for VTCode Workbench"
+
+[dependencies]
+vtcode-workbench-ui-core = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+anyhow = { workspace = true }
+tokio = { workspace = true }
+tracing = { workspace = true }
+
+# Tauri dependencies will be added when we start the desktop app
+# tauri = { workspace = true }
