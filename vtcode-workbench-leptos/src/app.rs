@@ -1,31 +1,34 @@
 //! Main Leptos application component.
 //!
-//! Wires together:
-//! - `LeptosAdapter` (state management)
-//! - `<Header />` (session info)
-//! - `<Timeline />` (conversation)
-//! - `<Composer />` (input)
-//! - `<ApprovalQueue />` (pending approvals)
-//! - `<CommandPalette />` (slash commands)
-//! - `<FilePicker />` (file mentions)
-//! - `<DiffViewer />` (file changes)
-//! - `<StatusBar />` (status)
-//! - Optional WebSocket connection to VTCode web server
+//! Semantic layout:
+//! ```text
+//! ┌──────────────────────────────────────────────────┐
+//! │ Header (session info + panel toggles)            │
+//! ├────────────┬──────────────────┬──────────────────┤
+//! │ Sidebar    │ Timeline         │ Inspector        │
+//! │ (tools +   │ (conversation)   │ (tool details)   │
+//! │  diffs)    │                  │                  │
+//! │            ├──────────────────┤                  │
+//! │            │ Composer         │                  │
+//! ├────────────┴──────────────────┴──────────────────┤
+//! │ Status Bar                                       │
+//! └──────────────────────────────────────────────────┘
+//! ```
 
 use leptos::prelude::*;
+use leptos::ev;
 
 use crate::components::approval::ApprovalQueue;
 use crate::components::command_palette::CommandPalette;
 use crate::components::composer::Composer;
-use crate::components::diff_viewer::DiffViewer;
 use crate::components::file_picker::FilePicker;
 use crate::components::header::Header;
+use crate::components::sidebar::Sidebar;
 use crate::components::status_bar::StatusBar;
 use crate::components::timeline::Timeline;
 use crate::runtime::LeptosAdapter;
 
 /// Try to connect to the WebSocket server.
-/// Returns None if connection fails (local-only mode).
 #[cfg(feature = "csr")]
 fn try_connect_ws(adapter: StoredValue<LeptosAdapter>) -> Option<web_sys::WebSocket> {
     let ws_url = format!(
@@ -43,21 +46,20 @@ fn try_connect_ws(_adapter: StoredValue<LeptosAdapter>) -> Option<()> {
 /// Root application component.
 #[component]
 pub fn App() -> impl IntoView {
-    // Create the adapter that holds the state machine + signal
     let adapter = StoredValue::new(LeptosAdapter::new());
     let snapshot = adapter.with_value(|a| a.snapshot_signal());
 
-    // Try to connect to WebSocket server
+    // Track sidebar/inspector visibility in local signals
+    let (sidebar_open, set_sidebar) = signal(true);
+    let (inspector_open, set_inspector) = signal(false);
+
     let ws = StoredValue::new(try_connect_ws(adapter));
 
-    // Wire actions: dispatch through adapter, optionally forward to WS
     let on_action = Callback::new(move |action| {
         adapter.update_value(|a| {
             let effects = a.dispatch(action);
             for effect in &effects {
                 tracing::debug!(?effect, "Effect produced");
-
-                // Forward to WebSocket if connected
                 #[cfg(feature = "csr")]
                 {
                     use vtcode_workbench_ui_core::infrastructure::protocol::translate_outgoing;
@@ -81,26 +83,62 @@ pub fn App() -> impl IntoView {
                 ev.prevent_default();
                 on_action.run(vtcode_workbench_ui_core::UiAction::OpenCommandPalette);
             }
+            (true, "b") => {
+                ev.prevent_default();
+                set_sidebar.update(|v| *v = !*v);
+            }
+            (true, "i") => {
+                ev.prevent_default();
+                set_inspector.update(|v| *v = !*v);
+            }
             _ => {}
         }
     };
 
-    // Show diffs only when there are changes
-    let has_diffs = move || !snapshot.get().diffs.is_empty();
+    // Window resize handler
+    #[cfg(feature = "csr")]
+    let _resize = {
+        let on_action = on_action;
+        window_event_listener(ev::resize, move |_| {
+            let w = window().inner_width().unwrap_or_default();
+            let h = window().inner_height().unwrap_or_default();
+            let width = w.as_f64().unwrap_or(1024.0) as u32;
+            let height = h.as_f64().unwrap_or(768.0) as u32;
+            on_action.run(vtcode_workbench_ui_core::UiAction::Resize { width, height });
+        })
+    };
 
     view! {
         <div class="app-root" on:keydown=on_keydown>
-            <Header snapshot=snapshot />
+            <Header
+                snapshot=snapshot
+                on_toggle_sidebar=Callback::new(move |()| set_sidebar.update(|v| *v = !*v))
+                on_toggle_inspector=Callback::new(move |()| set_inspector.update(|v| *v = !*v))
+            />
             <ApprovalQueue snapshot=snapshot on_action=on_action />
-            <main class="app-main">
-                <Timeline snapshot=snapshot />
-                <Show when=has_diffs>
-                    <div class="diff-section">
-                        <DiffViewer snapshot=snapshot />
+            <div class="app-body">
+                <Show when=move || sidebar_open.get()>
+                    <div class="app-sidebar">
+                        <Sidebar snapshot=snapshot />
                     </div>
                 </Show>
-            </main>
-            <Composer snapshot=snapshot on_action=on_action />
+                <div class="app-center">
+                    <main class="app-main">
+                        <Timeline snapshot=snapshot />
+                    </main>
+                    <Composer snapshot=snapshot on_action=on_action />
+                </div>
+                <Show when=move || inspector_open.get()>
+                    <div class="app-inspector">
+                        <div class="inspector-header">"Inspector"</div>
+                        <div class="inspector-content">
+                            <div class="inspector-placeholder">
+                                "Select a tool call or message to inspect"
+                            </div>
+                        </div>
+                    </div>
+                </Show>
+            </div>
             <StatusBar snapshot=snapshot />
             <CommandPalette snapshot=snapshot on_action=on_action />
             <FilePicker snapshot=snapshot on_action=on_action />

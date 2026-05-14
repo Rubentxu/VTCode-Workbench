@@ -1,15 +1,26 @@
-//! Header component — displays session info.
+//! Header component — displays session info and panel toggles.
 
 use leptos::prelude::*;
 use vtcode_workbench_ui_core::domain::view::UiSnapshot;
 
-/// Header showing provider, model, workspace, and editing mode.
+/// Header showing provider, model, workspace, editing mode, and panel toggles.
 #[component]
-pub fn Header(snapshot: RwSignal<UiSnapshot>) -> impl IntoView {
+pub fn Header(
+    snapshot: RwSignal<UiSnapshot>,
+    #[prop(into)] on_toggle_sidebar: Callback<(), ()>,
+    #[prop(into)] on_toggle_inspector: Callback<(), ()>,
+) -> impl IntoView {
     view! {
         <header class="app-header">
             <div class="header-left">
                 <h1 class="app-title">"VTCode Workbench"</h1>
+                <button
+                    class="panel-toggle"
+                    title="Toggle Sidebar (Ctrl+B)"
+                    on:click=move |_| on_toggle_sidebar.run(())
+                >
+                    "☰"
+                </button>
             </div>
             <div class="header-center">
                 <span class="session-info">
@@ -29,6 +40,13 @@ pub fn Header(snapshot: RwSignal<UiSnapshot>) -> impl IntoView {
                 } else {
                     view! { <span class="status-badge idle">"○ Idle"</span> }.into_any()
                 }}
+                <button
+                    class="panel-toggle"
+                    title="Toggle Inspector (Ctrl+I)"
+                    on:click=move |_| on_toggle_inspector.run(())
+                >
+                    "🔍"
+                </button>
             </div>
         </header>
     }

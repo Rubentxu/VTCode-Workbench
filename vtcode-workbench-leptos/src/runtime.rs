@@ -318,4 +318,52 @@ mod tests {
         assert_eq!(snap.diffs[1].path, "src/new_file.rs");
         assert_eq!(snap.diffs[1].change_type, "Added");
     }
+
+    #[test]
+    fn resize_updates_panel_dimensions() {
+        let mut adapter = LeptosAdapter::new();
+
+        // Default dimensions should be 0
+        let snap = adapter.snapshot_signal().get();
+        assert_eq!(snap.panels.width, 0);
+        assert_eq!(snap.panels.height, 0);
+
+        // Dispatch resize
+        adapter.dispatch(UiAction::Resize {
+            width: 1920,
+            height: 1080,
+        });
+
+        let snap = adapter.snapshot_signal().get();
+        assert_eq!(snap.panels.width, 1920);
+        assert_eq!(snap.panels.height, 1080);
+    }
+
+    #[test]
+    fn focus_composer_switches_active_panel() {
+        let mut adapter = LeptosAdapter::new();
+
+        // Default active panel is Timeline
+        let snap = adapter.snapshot_signal().get();
+        assert_eq!(snap.panels.active_panel, "Timeline");
+
+        // Focus composer
+        adapter.dispatch(UiAction::FocusComposer);
+
+        let snap = adapter.snapshot_signal().get();
+        assert_eq!(snap.panels.active_panel, "Composer");
+    }
+
+    #[test]
+    fn focus_timeline_switches_back() {
+        let mut adapter = LeptosAdapter::new();
+
+        // Switch to composer first
+        adapter.dispatch(UiAction::FocusComposer);
+        assert_eq!(adapter.snapshot_signal().get().panels.active_panel, "Composer");
+
+        // Switch back to timeline
+        adapter.dispatch(UiAction::FocusTimeline);
+        assert_eq!(adapter.snapshot_signal().get().panels.active_panel, "Timeline");
+    }
 }

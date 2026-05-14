@@ -6,6 +6,7 @@ pub mod composer;
 pub mod diff_viewer;
 pub mod file_picker;
 pub mod header;
+pub mod sidebar;
 pub mod status_bar;
 pub mod timeline;
 pub mod tool_call;
