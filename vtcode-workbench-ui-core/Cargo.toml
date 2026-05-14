@@ -12,17 +12,26 @@ serde_json = { workspace = true }
 anyhow = { workspace = true }
 thiserror = { workspace = true }
 async-trait = { workspace = true }
-tokio = { workspace = true }
-futures = { workspace = true }
 chrono = { workspace = true }
-uuid = { workspace = true }
+uuid = { version = "1.23.1", features = ["v4", "serde", "js"] }
 tracing = { workspace = true }
 hashbrown = { workspace = true }
 nucleo-matcher = "0.3"
 unicode-segmentation = "1.13"
 
+# tokio is only needed for UiRuntimeHandle (broadcast + async RwLock)
+# Not available in WASM — use feature flag to exclude
+tokio = { workspace = true, optional = true }
+futures = { workspace = true }
+
 # VTCode types — reutilizamos directamente del repositorio original
-vtcode-commons = { workspace = true }
+# Only needed for future integration with commons types; not used yet
+vtcode-commons = { workspace = true, optional = true }
+
+[features]
+default = ["tokio", "commons"]
+tokio = ["dep:tokio"]
+commons = ["dep:vtcode-commons"]
 
 [dev-dependencies]
 pretty_assertions = { workspace = true }

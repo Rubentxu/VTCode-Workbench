@@ -35,7 +35,7 @@ workspace = true
 [workspace.dependencies]
 base64 = "0.22.1"
 vtcode-commons = { path = "vtcode-commons", version = "0.105.11", default-features = false }
-vtcode-workbench-ui-core = { path = "vtcode-workbench-ui-core", version = "0.1.0" }
+vtcode-workbench-ui-core = { path = "vtcode-workbench-ui-core", version = "0.1.0", default-features = false }
 crossterm = "0.29"
 schemars = "1.2"
 thiserror = "2.0.18"
@@ -90,6 +90,10 @@ agent-client-protocol = { version = "=0.10.4", features = ["unstable_auth_method
 uuid = { version = "1.23.1", features = ["v4", "serde"] }
 ignore = "0.4"
 ring = "0.17"
+leptos = "0.8"
+leptos_meta = "0.8"
+console_error_panic_hook = "0.1"
+wasm-bindgen = "0.2"
 
 [workspace.package]
 version = "0.105.11"

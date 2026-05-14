@@ -5,14 +5,22 @@ edition = "2024"
 rust-version = "1.92"
 description = "Leptos web renderer for VTCode Workbench"
 
+[lib]
+crate-type = ["cdylib", "rlib"]
+
 [dependencies]
-vtcode-workbench-ui-core = { workspace = true }
+vtcode-workbench-ui-core = { workspace = true, default-features = false }
 serde = { workspace = true }
 serde_json = { workspace = true }
 anyhow = { workspace = true }
 tracing = { workspace = true }
+leptos = { workspace = true, features = ["csr"] }
+leptos_meta = { workspace = true }
+console_error_panic_hook = { workspace = true, optional = true }
+wasm-bindgen = { workspace = true, optional = true }
 
-# Leptos dependencies will be added when we start the renderer
-# leptos = { workspace = true }
-# leptos_meta = { workspace = true }
-# leptos_router = { workspace = true }
+[features]
+default = ["csr"]
+csr = ["leptos/csr", "dep:console_error_panic_hook", "dep:wasm-bindgen"]
+hydrate = ["leptos/hydrate", "dep:console_error_panic_hook", "dep:wasm-bindgen"]
+ssr = ["leptos/ssr", "leptos_meta/ssr", "vtcode-workbench-ui-core/tokio"]

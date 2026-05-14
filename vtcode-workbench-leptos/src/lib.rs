@@ -1,17 +1,14 @@
-//! # vtcode-leptos-ui
+//! # vtcode-workbench-leptos
 //!
 //! Leptos web renderer for VTCode Workbench.
 //!
-//! This crate will contain Leptos components that consume `UiSnapshot`
-//! and dispatch `UiAction` through the `UiRuntimeHandle`.
-//!
-//! ## Status: Placeholder
-//!
-//! The actual Leptos components will be implemented in Phase 3 of the roadmap.
+//! Consumes `UiSnapshot` from `vtcode-workbench-ui-core` and renders
+//! it in the browser using Leptos components.
 
+pub mod app;
 pub mod dispatch;
 
 // Re-export ui-core types for convenience
 pub use vtcode_workbench_ui_core::{
-    UiAction, UiEffect, UiRuntimeHandle, UiSnapshot, UiState, RuntimeEvent,
+    UiAction, UiEffect, UiSnapshot, UiState, RuntimeEvent,
 };

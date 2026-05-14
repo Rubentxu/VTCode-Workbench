@@ -61,8 +61,10 @@ pub use domain::view::UiSnapshot;
 pub use application::{
     bridge::{RuntimeBridge, RuntimeEventStream},
     reducer::{apply_runtime_event, reduce, UiState},
-    runtime::UiRuntimeHandle,
 };
+#[cfg(feature = "tokio")]
+pub use application::runtime::UiRuntimeHandle;
 
 // Infrastructure
+#[cfg(feature = "tokio")]
 pub use infrastructure::bridge_stub::BridgeStub;

@@ -6,7 +6,7 @@ rust-version = "1.92"
 description = "WebSocket server that hosts the VTCode runtime and serves the Leptos UI"
 
 [dependencies]
-vtcode-workbench-ui-core = { workspace = true }
+vtcode-workbench-ui-core = { workspace = true, features = ["tokio", "commons"] }
 serde = { workspace = true }
 serde_json = { workspace = true }
 anyhow = { workspace = true }
