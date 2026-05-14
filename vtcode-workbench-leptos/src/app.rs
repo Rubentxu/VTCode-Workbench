@@ -6,13 +6,17 @@
 //! - `<Timeline />` (conversation)
 //! - `<Composer />` (input)
 //! - `<ApprovalQueue />` (pending approvals)
+//! - `<CommandPalette />` (slash commands)
+//! - `<FilePicker />` (file mentions)
 //! - `<StatusBar />` (status)
 //! - Optional WebSocket connection to VTCode web server
 
 use leptos::prelude::*;
 
 use crate::components::approval::ApprovalQueue;
+use crate::components::command_palette::CommandPalette;
 use crate::components::composer::Composer;
+use crate::components::file_picker::FilePicker;
 use crate::components::header::Header;
 use crate::components::status_bar::StatusBar;
 use crate::components::timeline::Timeline;
@@ -67,8 +71,20 @@ pub fn App() -> impl IntoView {
         });
     });
 
+    // Global keyboard shortcuts
+    let on_keydown = move |ev: leptos::ev::KeyboardEvent| {
+        let ctrl = ev.ctrl_key() || ev.meta_key();
+        match (ctrl, ev.key().as_str()) {
+            (true, "k") => {
+                ev.prevent_default();
+                on_action.run(vtcode_workbench_ui_core::UiAction::OpenCommandPalette);
+            }
+            _ => {}
+        }
+    };
+
     view! {
-        <div class="app-root">
+        <div class="app-root" on:keydown=on_keydown>
             <Header snapshot=snapshot />
             <ApprovalQueue snapshot=snapshot on_action=on_action />
             <main class="app-main">
@@ -76,6 +92,8 @@ pub fn App() -> impl IntoView {
             </main>
             <Composer snapshot=snapshot on_action=on_action />
             <StatusBar snapshot=snapshot />
+            <CommandPalette snapshot=snapshot on_action=on_action />
+            <FilePicker snapshot=snapshot on_action=on_action />
         </div>
     }
 }

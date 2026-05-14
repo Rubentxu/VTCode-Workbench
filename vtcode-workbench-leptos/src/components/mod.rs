@@ -1,7 +1,9 @@
 //! Leptos components for VTCode Workbench.
 
 pub mod approval;
+pub mod command_palette;
 pub mod composer;
+pub mod file_picker;
 pub mod header;
 pub mod status_bar;
 pub mod timeline;

@@ -230,4 +230,57 @@ mod tests {
         )));
         assert!(adapter.snapshot_signal().get().approvals.is_empty());
     }
+
+    #[test]
+    fn command_palette_open_close_flow() {
+        let mut adapter = LeptosAdapter::new();
+
+        // Open command palette
+        let effects = adapter.dispatch(UiAction::OpenCommandPalette);
+        let snap = adapter.snapshot_signal().get();
+        // command_palette in the snapshot is Option<CommandPaletteView>
+        assert!(snap.command_palette.is_some());
+        // Should produce LoadSlashCommands effect
+        assert!(effects.iter().any(|e| matches!(
+            e,
+            vtcode_workbench_ui_core::domain::effect::UiEffect::LoadSlashCommands
+        )));
+
+        // Close overlay
+        adapter.dispatch(UiAction::CloseOverlay);
+        let snap = adapter.snapshot_signal().get();
+        assert!(snap.command_palette.is_none());
+    }
+
+    #[test]
+    fn file_picker_open_mention_flow() {
+        let mut adapter = LeptosAdapter::new();
+
+        // Open file picker (workspace_root is None by default, so effect is empty)
+        let _effects = adapter.dispatch(UiAction::OpenFilePicker);
+        let _snap = adapter.snapshot_signal().get();
+
+        // Mention a file
+        adapter.dispatch(UiAction::MentionFile {
+            path: std::path::PathBuf::from("src/main.rs"),
+        });
+        let snap = adapter.snapshot_signal().get();
+        assert!(snap.composer.mentioned_files.contains(&"src/main.rs".to_string()));
+    }
+
+    #[test]
+    fn slash_command_sends_message() {
+        let mut adapter = LeptosAdapter::new();
+
+        let effects = adapter.dispatch(UiAction::RunSlashCommand {
+            command: "help".to_string(),
+        });
+
+        // Should send "/help" as a message
+        assert!(effects.iter().any(|e| matches!(
+            e,
+            vtcode_workbench_ui_core::domain::effect::UiEffect::SendMessageToAgent { text }
+            if text == "/help"
+        )));
+    }
 }
