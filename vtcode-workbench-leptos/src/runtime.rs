@@ -283,4 +283,39 @@ mod tests {
             if text == "/help"
         )));
     }
+
+    #[test]
+    fn files_changed_produces_diff_views() {
+        use vtcode_workbench_ui_core::domain::types::ChangeType;
+
+        let mut adapter = LeptosAdapter::new();
+
+        // Initially no diffs
+        assert!(adapter.snapshot_signal().get().diffs.is_empty());
+
+        // Runtime sends file changes
+        adapter.apply_event(RuntimeEvent::FilesChanged {
+            changes: vec![
+                vtcode_workbench_ui_core::domain::event::FileChange {
+                    path: std::path::PathBuf::from("src/main.rs"),
+                    change_type: ChangeType::Modified,
+                },
+                vtcode_workbench_ui_core::domain::event::FileChange {
+                    path: std::path::PathBuf::from("src/new_file.rs"),
+                    change_type: ChangeType::Added,
+                },
+            ],
+        });
+
+        let snap = adapter.snapshot_signal().get();
+        assert_eq!(snap.diffs.len(), 2);
+
+        // First file should be Modified
+        assert_eq!(snap.diffs[0].path, "src/main.rs");
+        assert_eq!(snap.diffs[0].change_type, "Modified");
+
+        // Second file should be Added
+        assert_eq!(snap.diffs[1].path, "src/new_file.rs");
+        assert_eq!(snap.diffs[1].change_type, "Added");
+    }
 }

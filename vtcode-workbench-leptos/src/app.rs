@@ -8,6 +8,7 @@
 //! - `<ApprovalQueue />` (pending approvals)
 //! - `<CommandPalette />` (slash commands)
 //! - `<FilePicker />` (file mentions)
+//! - `<DiffViewer />` (file changes)
 //! - `<StatusBar />` (status)
 //! - Optional WebSocket connection to VTCode web server
 
@@ -16,6 +17,7 @@ use leptos::prelude::*;
 use crate::components::approval::ApprovalQueue;
 use crate::components::command_palette::CommandPalette;
 use crate::components::composer::Composer;
+use crate::components::diff_viewer::DiffViewer;
 use crate::components::file_picker::FilePicker;
 use crate::components::header::Header;
 use crate::components::status_bar::StatusBar;
@@ -83,12 +85,20 @@ pub fn App() -> impl IntoView {
         }
     };
 
+    // Show diffs only when there are changes
+    let has_diffs = move || !snapshot.get().diffs.is_empty();
+
     view! {
         <div class="app-root" on:keydown=on_keydown>
             <Header snapshot=snapshot />
             <ApprovalQueue snapshot=snapshot on_action=on_action />
             <main class="app-main">
                 <Timeline snapshot=snapshot />
+                <Show when=has_diffs>
+                    <div class="diff-section">
+                        <DiffViewer snapshot=snapshot />
+                    </div>
+                </Show>
             </main>
             <Composer snapshot=snapshot on_action=on_action />
             <StatusBar snapshot=snapshot />

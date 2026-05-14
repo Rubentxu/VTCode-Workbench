@@ -3,6 +3,7 @@
 pub mod approval;
 pub mod command_palette;
 pub mod composer;
+pub mod diff_viewer;
 pub mod file_picker;
 pub mod header;
 pub mod status_bar;

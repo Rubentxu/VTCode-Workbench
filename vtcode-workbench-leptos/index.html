@@ -180,6 +180,56 @@
         padding: 0.5rem 1rem; border-top: 1px solid #30363d;
       }
       .palette-hint { font-size: 0.7rem; color: #484f58; }
+
+      /* Diff viewer */
+      .diff-section {
+        margin-top: 1rem; border-top: 1px solid #30363d; padding-top: 0.75rem;
+      }
+      .diff-viewer { font-family: monospace; font-size: 0.8rem; }
+      .diff-header-bar {
+        display: flex; align-items: center; gap: 0.5rem;
+        padding: 0.5rem 0; margin-bottom: 0.5rem;
+      }
+      .diff-title { font-weight: 600; font-size: 0.9rem; color: #e6edf3; }
+      .diff-count { font-size: 0.8rem; color: #8b949e; }
+      .diff-file { margin-bottom: 0.5rem; border: 1px solid #21262d; border-radius: 6px; overflow: hidden; }
+      .diff-file-header {
+        display: flex; align-items: center; gap: 0.5rem;
+        padding: 0.4rem 0.75rem; background: #161b22;
+        cursor: pointer; user-select: none;
+      }
+      .diff-file-header:hover { background: #1c2129; }
+      .diff-toggle { font-size: 0.7rem; color: #8b949e; width: 1rem; }
+      .diff-change-icon { font-size: 0.75rem; }
+      .diff-file-path { flex: 1; font-size: 0.8rem; color: #c9d1d9; }
+      .diff-file-path.change-added { color: #3fb950; }
+      .diff-file-path.change-deleted { color: #f85149; }
+      .diff-file-path.change-modified { color: #d29922; }
+      .diff-change-type {
+        font-size: 0.65rem; padding: 1px 6px; border-radius: 4px;
+        background: #21262d; color: #8b949e; border: 1px solid #30363d;
+      }
+      .diff-file-content { background: #0d1117; }
+      .diff-hunk { border-top: 1px solid #161b22; }
+      .diff-hunk-header {
+        padding: 0.25rem 0.75rem; font-size: 0.7rem; color: #58a6ff;
+        background: #0d1117;
+      }
+      .diff-line {
+        display: flex; min-height: 1.2em; line-height: 1.4;
+      }
+      .diff-line-num {
+        width: 3.5em; text-align: right; padding-right: 0.5em;
+        color: #484f58; user-select: none; flex-shrink: 0;
+      }
+      .diff-line-prefix { width: 1.2em; text-align: center; flex-shrink: 0; font-weight: bold; }
+      .diff-line-content { flex: 1; white-space: pre-wrap; word-break: break-all; }
+      .diff-line-added { background: #0d2818; }
+      .diff-line-added .diff-line-prefix { color: #3fb950; }
+      .diff-line-removed { background: #2d0f0f; }
+      .diff-line-removed .diff-line-prefix { color: #f85149; }
+      .diff-line-context .diff-line-prefix { color: #484f58; }
+      .diff-no-hunks { padding: 0.5rem; color: #484f58; font-style: italic; }
     </style>
   </head>
   <body></body>
