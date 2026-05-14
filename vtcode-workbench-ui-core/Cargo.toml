@@ -23,6 +23,7 @@ unicode-segmentation = "1.13"
 # Not available in WASM — use feature flag to exclude
 tokio = { workspace = true, optional = true }
 futures = { workspace = true }
+async-stream = { version = "0.3", optional = true }
 
 # VTCode types — reutilizamos directamente del repositorio original
 # Only needed for future integration with commons types; not used yet
@@ -30,7 +31,7 @@ vtcode-commons = { workspace = true, optional = true }
 
 [features]
 default = ["tokio", "commons"]
-tokio = ["dep:tokio"]
+tokio = ["dep:tokio", "dep:async-stream"]
 commons = ["dep:vtcode-commons"]
 
 [dev-dependencies]

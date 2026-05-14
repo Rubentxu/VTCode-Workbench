@@ -9,4 +9,7 @@
 
 #[cfg(feature = "tokio")]
 pub mod bridge_stub;
+#[cfg(feature = "tokio")]
+pub mod channel_bridge;
+pub mod protocol;
 pub mod tui_logic;
