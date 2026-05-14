@@ -8,6 +8,8 @@
 //! These functions are stateless and testable. The bridge itself only
 //! orchestrates channels; the translation logic lives here.
 
+use serde::{Deserialize, Serialize};
+
 use crate::domain::effect::UiEffect;
 use crate::domain::event::RuntimeEvent;
 use crate::domain::types::{ChangeType, EditingMode, ToolCallId, ToolCallStatus};
@@ -19,7 +21,7 @@ use crate::domain::types::{ChangeType, EditingMode, ToolCallId, ToolCallStatus};
 /// This is a renderer-agnostic representation of what the inline protocol
 /// carries. Each renderer adapter (TUI, WS, Tauri) produces these from
 /// its native protocol types.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub enum IncomingMessage {
     /// Streaming text delta from the assistant.
     AssistantDelta { content: String },
@@ -154,7 +156,7 @@ pub fn translate_incoming(msg: IncomingMessage) -> Option<RuntimeEvent> {
 ///
 /// Renderer-agnostic representation of outgoing commands.
 /// Each renderer adapter converts these to its native protocol types.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub enum OutgoingMessage {
     /// Submit user text to the agent.
     Submit { text: String },

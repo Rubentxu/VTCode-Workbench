@@ -18,9 +18,25 @@ leptos = { workspace = true, features = ["csr"] }
 leptos_meta = { workspace = true }
 console_error_panic_hook = { workspace = true, optional = true }
 wasm-bindgen = { workspace = true, optional = true }
+js-sys = { version = "0.3", optional = true }
+web-sys = { version = "0.3", optional = true, features = [
+    "WebSocket",
+    "MessageEvent",
+    "CloseEvent",
+    "ErrorEvent",
+    "BinaryType",
+] }
+wasm-bindgen-futures = { version = "0.4", optional = true }
 
 [features]
 default = ["csr"]
-csr = ["leptos/csr", "dep:console_error_panic_hook", "dep:wasm-bindgen"]
+csr = [
+    "leptos/csr",
+    "dep:console_error_panic_hook",
+    "dep:wasm-bindgen",
+    "dep:js-sys",
+    "dep:web-sys",
+    "dep:wasm-bindgen-futures",
+]
 hydrate = ["leptos/hydrate", "dep:console_error_panic_hook", "dep:wasm-bindgen"]
 ssr = ["leptos/ssr", "leptos_meta/ssr", "vtcode-workbench-ui-core/tokio"]
