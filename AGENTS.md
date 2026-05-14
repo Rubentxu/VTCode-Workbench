@@ -57,6 +57,156 @@ Choose placement before adding code:
 - Keep new abstractions proportional to current use; do not generalize single-use code.
 - Preserve existing APIs and behavior unless the task requires a change.
 
+## VTCode Workbench — Invariantes y Axiomas
+
+This section documents the architectural invariants, axioms, and red lines for
+the VTCode Workbench project (web/desktop renderers built on top of the existing
+VTCode runtime).
+
+### Axiomas del proyecto
+
+1. **No reimplementamos, reutilizamos.** Toda lógica que no dependa del render de
+   terminal se extrae de `vtcode-tui` y se reutiliza en web/desktop.
+2. **vtcode-core y vtcode-commons no se tocan.** Son upstream. Los crates nuevos
+   dependen de ellos pero no los modifican.
+3. **vtcode-tui sigue funcionando sin cambios.** Es un renderer paralelo. Las
+   extracciones se hacen por copia/fork, no por refactor del original.
+4. **Toda feature visible vive primero en `vtcode-workbench-ui-core`.** Acciones,
+   estado, efectos, snapshots. Luego cada renderer la pinta a su manera.
+5. **La línea roja es Ratatui/Crossterm.** Si un módulo importa `ratatui::*` o
+   `crossterm::*` directa o transitivamente, es TUI-RENDER-ONLY.
+6. **El protocolo InlineCommand/InlineEvent NO se mueve a vtcode-commons.** Usa
+   `AppearanceConfig` (TUI) y canales `tokio::sync::mpsc`. Se traduce vía
+   `RuntimeBridgeTui` (bridge pattern).
+7. **Fork-in-workspace, no git dependency.** Los crates del workbench comparten
+   workspace con el original para compilación rápida y acceso a tipos internos.
+8. **Renderer-agnostic primero.** `vtcode-workbench-ui-core` no depende de
+   Ratatui, Crossterm, Leptos, WASM, ni Tauri.
+
+### Invariantes del contrato UiState
+
+- `reduce(state, UiAction) → (UiState, Vec<UiEffect>)` — reducer puro, sin side effects.
+- `apply_runtime_event(state, RuntimeEvent) → (UiState, Vec<UiEffect>)` — aplica eventos del runtime.
+- `UiSnapshot` es serializable (serde) — siempre se puede producir una vista inmutable del estado.
+- `RuntimeBridge` tiene exactamente 3 métodos: `execute_effects`, `subscribe`, `is_alive`.
+
+### Invariantes de tipos
+
+- `EditingMode` tiene 2 variantes: `Edit`, `Plan` (alineado con `vtcode-commons`).
+  La versión local en ui-core añade `Serialize/Deserialize` que commons no tiene.
+- `ChangeType` (Added, Modified, Deleted, Renamed) está unificado — `ChangeTypeValue` fue eliminado.
+- Los identificadores son newtypes: `ToolCallId(String)`, `SessionId(String)`, `SuggestionId(String)`.
+- `UiSnapshot` no contiene tipos TUI — es renderer-agnostic.
+
+### Línea roja — Clasificación de vtcode-tui
+
+> **Regla**: Un módulo es REUTILIZABLE si y solo si no importa `ratatui::*` ni
+> `crossterm::*` directa o transitivamente. Todo lo demás es TUI-RENDER-ONLY.
+
+#### REUTILIZABLE — Lógica pura (zero dependencias de render)
+
+| Módulo | Ruta en vtcode-tui | Estado |
+|--------|--------------------|--------|
+| TrustManager | `core_tui/app/session/trust.rs` | ✅ Extraído a `ui-core/infrastructure/tui_logic/trust.rs` |
+| FilePalette | `core_tui/app/session/file_palette/` | ✅ Extraído a `ui-core/infrastructure/tui_logic/file_palette/` |
+| InputManager | `core_tui/session/input_manager.rs` | ✅ Extraído a `ui-core/infrastructure/tui_logic/input.rs` |
+| ListNavigator | `core_tui/session/list_navigator.rs` | ✅ Extraído a `ui-core/infrastructure/tui_logic/list_nav.rs` |
+| ScrollManager | `core_tui/session/scroll.rs` | ✅ Extraído a `ui-core/infrastructure/tui_logic/scroll.rs` |
+| SlashPalette parsing | `core_tui/app/session/slash_palette.rs` | ✅ Extraído a `ui-core/infrastructure/tui_logic/slash_palette.rs` |
+| AgentPalette | `core_tui/app/session/agent_palette.rs` | Reusable — estado puro, sin ratatui |
+| Spinner | `core_tui/session/spinner.rs` | Reusable — sin ratatui |
+| Error types | `core_tui/session/error.rs` | Reusable — tipos de error puros |
+| Performance cache | `core_tui/session/performance.rs` | Reusable — LRU cache thread-safe |
+| Fuzzy search | `ui/search.rs` | Reusable — nucleo-matcher |
+| FileColorizer | `ui/file_colorizer.rs` | Reusable — anstyle, sin ratatui |
+| Syntax highlight | `ui/syntax_highlight.rs` | Reusable — syntect + anstyle, sin ratatui |
+| Markdown parsing | `ui/markdown/` (parsing, tables, code_blocks, links) | Reusable — pulldown-cmark, sin ratatui |
+| Theme | `ui/theme.rs` | Reusable — fachada sobre vtcode_theme |
+| Diff utils | `utils/diff.rs` | Reusable — anstyle, sin ratatui |
+| ANSI parser | `utils/ansi_parser.rs` | Reusable — sin ratatui |
+| TerminalCapabilities | `core_tui/session/terminal_capabilities.rs` | Reusable — sin ratatui |
+| ContentPart | `core_tui/types/content.rs` | Extraído via input.rs |
+| OverlayRequest | `core_tui/types/overlay.rs` | No extraído |
+| Selection types | `core_tui/types/selection.rs` | No extraído |
+| Diff types | `core_tui/app/types/diff.rs` | Parcialmente en ui-core |
+| App overlay types | `core_tui/app/types/overlay.rs` | No extraído |
+| Plan types | `core_tui/app/types/plan.rs` | No extraído |
+| SlashCommandItem | `core_tui/app/types/slash.rs` | Ya via commons |
+
+#### TUI-RENDER-ONLY — Excluido del workbench
+
+| Módulo | Razón |
+|--------|-------|
+| `core_tui/widgets/` (todos) | Widgets Ratatui |
+| `core_tui/runner/` (todos) | Event loop, terminal setup |
+| `core_tui/session.rs` | Monolito con ratatui::Frame |
+| `core_tui/session/impl_*.rs` (8 archivos) | use super::* → Session → ratatui |
+| `core_tui/app/session/mod.rs` | AppSession con ratatui |
+| `core_tui/app/session/impl_*.rs` (2 archivos) | use super::* → AppSession → ratatui |
+| `core_tui/app/session/render/` | Render de overlays con ratatui |
+| `core_tui/app/session/palette.rs` | Key handling con ratatui::crossterm::event |
+| `core_tui/app/session/history_picker.rs` | Key handling con ratatui::crossterm::event |
+| `core_tui/app/session/slash.rs` | Slash overlay con ratatui |
+| `core_tui/app/session/local_agents.rs` | Local agents con ratatui::crossterm::event |
+| `core_tui/app/session/diff_preview.rs` | Diff preview con ratatui |
+| `core_tui/app/session/transcript_review.rs` | Transcript review con ratatui |
+| `core_tui/app/session/layout.rs` | Layout con ratatui::layout |
+| `core_tui/app/session/transient.rs` | Depende de AppSession |
+| `core_tui/app/session/events.rs` | ratatui::crossterm::event::KeyModifiers |
+| `core_tui/types/protocol.rs` | InlineCommand/InlineEvent con AppearanceConfig y mpsc |
+| `core_tui/app/types/protocol.rs` | App-layer protocol |
+| `core_tui/session/message_renderer.rs` | ratatui::text::Span |
+| `core_tui/session/message.rs` | ratatui::text::Line |
+| `core_tui/session/vim/` (todos) | Vim keybindings + vtcode_vim |
+| `core_tui/session/header.rs`, `input.rs`, `inline_list.rs`, `list_panel.rs` | Widgets ratatui |
+| `core_tui/session/navigation.rs` | ratatui::widgets::Clear |
+| `core_tui/session/mouse_selection.rs` | ratatui::buffer + crossterm::clipboard |
+| `core_tui/session/transcript_links.rs` | ratatui types |
+| `core_tui/session/reflow/`, `render/`, `modal/` | Ratatui widgets |
+| `core_tui/alternate_screen.rs` | crossterm terminal ops |
+| `core_tui/style.rs`, `language_badge.rs`, `log.rs` | Ratatui style/log |
+| `core_tui/theme_parser.rs` | Tema → ratatui |
+| `ui/interactive_list/`, `ui/tui/` | Ratatui + crossterm |
+| `config/` (archivos con KeyboardEnhancementFlags) | crossterm event |
+
+#### BORDERLINE — Lógica mayormente pura con coupling menor
+
+| Módulo | Coupling | Estrategia |
+|--------|----------|-----------|
+| `core_tui/types/protocol.rs` | Los enums son puros pero InlineHandle/InlineSession usan mpsc + AppearanceConfig | NO se mueve. Bridge pattern: RuntimeBridgeTui traduce. |
+| `core_tui/app/types/protocol.rs` | Igual que arriba | Bridge pattern |
+| `core_tui/session/input_manager.rs` | Campo MouseSelectionState (usa crossterm::clipboard) | La lógica de text/cursor/historia es reusable. MouseSelectionState se reemplaza con trait o se elimina en ui-core. |
+| `core_tui/session/config.rs` | AppearanceConfig tiene campos TUI-specific | Extraer SessionConfig/KeyBindingConfig/BehaviorConfig puros. AppearanceConfig se queda en TUI. |
+
+#### Dependencias Cargo de vtcode-tui
+
+| Dependencia | Categoría |
+|-------------|----------|
+| ratatui, crossterm, vtcode-vim | **TUI-ONLY** |
+| vtcode-commons, vtcode-config, vtcode-theme, vtcode-terminal-detection | **REUSABLE** |
+| nucleo-matcher, hashbrown, serde, tokio (mpsc), anstyle, unicode-segmentation, pulldown-cmark, syntect, regex, chrono, uuid, tracing, anyhow | **REUSABLE** |
+
+#### Protocolo InlineCommand/InlineEvent
+
+El protocolo vive en `core_tui/types/protocol.rs` y `core_tui/app/types/protocol.rs`.
+**NO se mueve a vtcode-commons.** El bridge `RuntimeBridgeTui` traduce entre
+InlineCommand/InlineEvent y UiAction/UiEffect/RuntimeEvent. Razones:
+- `InlineCommand::SetAppearance` usa `AppearanceConfig` (TUI-specific)
+- `InlineHandle` tiene 40+ métodos sobre canales `tokio::sync::mpsc`
+- Mover rompería upstream sin beneficio
+
+#### Crate dependencies — reglas estrictas
+
+```
+vtcode-core                ← no importa nada de renderer
+vtcode-commons             ← no importa nada de renderer
+vtcode-theme               ← no importa ratatui/crossterm (usa anstyle)
+vtcode-tui                 ← importa vtcode-core, vtcode-commons, vtcode-theme
+vtcode-workbench-ui-core   ← importa vtcode-commons, vtcode-theme (NO vtcode-core, NO vtcode-tui)
+vtcode-workbench-leptos    ← importa vtcode-workbench-ui-core, vtcode-commons, vtcode-theme
+vtcode-workbench-desktop   ← importa vtcode-workbench-ui-core, vtcode-commons, vtcode-theme
+vtcode-web-server          ← importa vtcode-workbench-ui-core, vtcode-core, vtcode-commons, vtcode-theme
+```
 ## Command Output
 
 Protect context usage. **Any command with unknown or potentially large output must be byte-capped.**

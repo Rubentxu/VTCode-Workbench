@@ -17,6 +17,9 @@ futures = { workspace = true }
 chrono = { workspace = true }
 uuid = { workspace = true }
 tracing = { workspace = true }
+hashbrown = { workspace = true }
+nucleo-matcher = "0.3"
+unicode-segmentation = "1.13"
 
 # VTCode types — reutilizamos directamente del repositorio original
 vtcode-commons = { workspace = true }

@@ -8,3 +8,4 @@
 //! The domain defines the trait (port). This layer implements it.
 
 pub mod bridge_stub;
+pub mod tui_logic;
