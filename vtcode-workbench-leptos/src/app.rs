@@ -5,11 +5,13 @@
 //! - `<Header />` (session info)
 //! - `<Timeline />` (conversation)
 //! - `<Composer />` (input)
+//! - `<ApprovalQueue />` (pending approvals)
 //! - `<StatusBar />` (status)
 //! - Optional WebSocket connection to VTCode web server
 
 use leptos::prelude::*;
 
+use crate::components::approval::ApprovalQueue;
 use crate::components::composer::Composer;
 use crate::components::header::Header;
 use crate::components::status_bar::StatusBar;
@@ -68,6 +70,7 @@ pub fn App() -> impl IntoView {
     view! {
         <div class="app-root">
             <Header snapshot=snapshot />
+            <ApprovalQueue snapshot=snapshot on_action=on_action />
             <main class="app-main">
                 <Timeline snapshot=snapshot />
             </main>

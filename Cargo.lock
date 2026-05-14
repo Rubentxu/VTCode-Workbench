@@ -8000,6 +8000,7 @@ dependencies = [
  "tower-http",
  "tracing",
  "tracing-subscriber",
+ "uuid",
  "vtcode-workbench-ui-core",
 ]
 

@@ -87,6 +87,58 @@
       }
       .status-items { display: flex; gap: 1rem; }
       .status-message { color: #58a6ff; }
+
+      /* Tool call cards */
+      .tool-call-card {
+        padding: 0.5rem 0.75rem; border-radius: 6px;
+      }
+      .tool-call-header { display: flex; align-items: center; gap: 0.5rem; }
+      .tool-icon { font-size: 1rem; }
+      .tool-name { font-weight: 600; font-size: 0.85rem; color: #c9d1d9; }
+      .tool-status { font-size: 0.75rem; padding: 1px 6px; border-radius: 4px; margin-left: auto; }
+      .tool-pending { color: #d29922; border: 1px solid #d29922; }
+      .tool-running { color: #58a6ff; border: 1px solid #58a6ff; }
+      .tool-completed { color: #3fb950; border: 1px solid #3fb950; }
+      .tool-failed { color: #f85149; border: 1px solid #f85149; }
+
+      /* Tool run detail (sidebar) */
+      .tool-run-detail { padding: 0.5rem; border: 1px solid #30363d; border-radius: 6px; margin-bottom: 0.5rem; }
+      .tool-run-header { display: flex; align-items: center; gap: 0.5rem; cursor: pointer; }
+      .tool-run-name { font-weight: 500; font-size: 0.85rem; }
+      .tool-run-elapsed { font-size: 0.75rem; color: #8b949e; }
+      .tool-run-status { font-size: 0.7rem; padding: 1px 6px; border-radius: 4px; }
+      .tool-run-output {
+        margin-top: 0.5rem; padding: 0.5rem; border-radius: 4px;
+        background: #0d1117; font-family: monospace; font-size: 0.8rem;
+        max-height: 200px; overflow-y: auto; white-space: pre-wrap;
+      }
+
+      /* Approval queue */
+      .approval-queue {
+        background: #2d1f00; border: 1px solid #d29922; border-radius: 8px;
+        padding: 0.75rem; margin: 0.5rem 1rem;
+      }
+      .approval-header { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem; }
+      .approval-icon { font-size: 1.1rem; }
+      .approval-title { font-weight: 600; color: #d29922; font-size: 0.9rem; }
+      .approval-item {
+        display: flex; justify-content: space-between; align-items: center;
+        padding: 0.5rem; border-bottom: 1px solid #3b2a00;
+      }
+      .approval-info { display: flex; flex-direction: column; gap: 0.15rem; }
+      .approval-tool-name { font-weight: 500; font-size: 0.85rem; }
+      .approval-reason { font-size: 0.75rem; color: #8b949e; }
+      .approval-actions { display: flex; gap: 0.5rem; }
+      .approve-btn {
+        padding: 0.3rem 0.75rem; border-radius: 4px; border: none;
+        background: #238636; color: #fff; cursor: pointer; font-size: 0.8rem;
+      }
+      .approve-btn:hover { background: #2ea043; }
+      .reject-btn {
+        padding: 0.3rem 0.75rem; border-radius: 4px; border: none;
+        background: #da3633; color: #fff; cursor: pointer; font-size: 0.8rem;
+      }
+      .reject-btn:hover { background: #f85149; }
     </style>
   </head>
   <body></body>

@@ -1,13 +1,13 @@
 //! Session manager — bridges WebSocket messages with the runtime.
 //!
-//! For the spike, provides an **echo bot** that simulates agent responses.
+//! For the spike, provides an **echo bot** that simulates agent responses
+//! including tool calls that require approval.
 //! The real implementation will connect to the VTCode runtime via InlineHandle.
 
 use tokio::sync::mpsc;
 use tracing::info;
-use vtcode_workbench_ui_core::infrastructure::protocol::{
-    IncomingMessage, OutgoingMessage,
-};
+use vtcode_workbench_ui_core::domain::types::ToolCallStatus;
+use vtcode_workbench_ui_core::infrastructure::protocol::{IncomingMessage, OutgoingMessage};
 
 /// Manages a single client session.
 ///
@@ -37,30 +37,51 @@ impl Session {
             OutgoingMessage::Submit { text } => {
                 info!("Echo session: received submit: {text}");
 
-                // Send session metadata first
+                // Send session metadata
                 let _ = self.to_client.send(IncomingMessage::SessionMetadata {
                     provider: "echo".to_string(),
                     model: "echo-bot".to_string(),
                     workspace: "demo".to_string(),
                 });
 
-                // Simulate assistant streaming response
-                let response = format!("Echo: {text}");
+                // Simulate a tool call that requires approval
+                let tool_id = format!("tc-{}", uuid::Uuid::new_v4());
+                let _ = self.to_client.send(IncomingMessage::ToolCallRequested {
+                    id: tool_id,
+                    tool_name: "shell".to_string(),
+                    args: serde_json::json!({"command": format!("echo '{text}'")}),
+                    requires_approval: true,
+                });
+
+                // Simulate assistant response
                 let _ = self
                     .to_client
-                    .send(IncomingMessage::AssistantDelta { content: response });
-                // SessionEnded signals the response is complete
-                // (no AssistantComplete variant exists — we use SessionEnded
-                //  or just stop sending deltas)
+                    .send(IncomingMessage::AssistantDelta {
+                        content: format!("Echo: {text}"),
+                    });
             }
             OutgoingMessage::Cancel => {
                 info!("Echo session: cancel requested");
             }
             OutgoingMessage::Approve { id } => {
                 info!("Echo session: approve {id}");
+
+                // Simulate: tool output → complete
+                let _ = self.to_client.send(IncomingMessage::ToolOutput {
+                    tool_name: "shell".to_string(),
+                    content: "Tool executed successfully".to_string(),
+                });
+                let _ = self.to_client.send(IncomingMessage::ToolCallComplete {
+                    id,
+                    status: ToolCallStatus::Completed,
+                });
             }
             OutgoingMessage::Reject { id } => {
                 info!("Echo session: reject {id}");
+                let _ = self.to_client.send(IncomingMessage::ToolCallComplete {
+                    id,
+                    status: ToolCallStatus::Failed,
+                });
             }
         }
         Ok(())

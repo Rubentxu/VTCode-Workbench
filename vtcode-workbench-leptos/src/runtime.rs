@@ -135,4 +135,99 @@ mod tests {
             TimelineItemType::AssistantMessage { .. }
         ));
     }
+
+    #[test]
+    fn tool_call_flow_request_approve_complete() {
+        use vtcode_workbench_ui_core::domain::types::{ToolCallId, ToolCallStatus};
+        use vtcode_workbench_ui_core::domain::view::TimelineItemType;
+
+        let mut adapter = LeptosAdapter::new();
+        let tool_id = ToolCallId::from_string("tc-test-1");
+
+        // 1. User sends message
+        adapter.dispatch(UiAction::SubmitMessage {
+            text: "Run the tests".to_string(),
+        });
+
+        // 2. Runtime requests a tool call that requires approval
+        adapter.apply_event(RuntimeEvent::ToolCallRequested {
+            id: tool_id.clone(),
+            tool_name: "shell".to_string(),
+            args: serde_json::json!({"command": "cargo test"}),
+            requires_approval: true,
+        });
+
+        let snap = adapter.snapshot_signal().get();
+        // Timeline: user message + tool call
+        assert_eq!(snap.timeline.len(), 2);
+        assert!(matches!(
+            snap.timeline[1].item_type,
+            TimelineItemType::ToolCall { .. }
+        ));
+        // Approval should be pending
+        assert_eq!(snap.approvals.len(), 1);
+        assert_eq!(snap.approvals[0].tool_name, "shell");
+        // Running tools should have one entry
+        assert_eq!(snap.running_tools.len(), 1);
+        assert_eq!(snap.running_tools[0].status, "pending");
+
+        // 3. User approves the tool call
+        let effects = adapter.dispatch(UiAction::AcceptToolCall {
+            id: tool_id.clone(),
+        });
+        // Should produce ApproveToolCall effect
+        assert!(effects.iter().any(|e| matches!(
+            e,
+            vtcode_workbench_ui_core::domain::effect::UiEffect::ApproveToolCall { .. }
+        )));
+
+        let snap = adapter.snapshot_signal().get();
+        // Approval should be removed
+        assert!(snap.approvals.is_empty());
+
+        // 4. Runtime sends tool output
+        adapter.apply_event(RuntimeEvent::ToolCallOutput {
+            id: tool_id.clone(),
+            output: "All 5 tests passed".to_string(),
+            is_complete: false,
+        });
+
+        // 5. Runtime completes the tool
+        adapter.apply_event(RuntimeEvent::ToolCallComplete {
+            id: tool_id.clone(),
+            status: ToolCallStatus::Completed,
+        });
+
+        let snap = adapter.snapshot_signal().get();
+        // Tool should be completed (moved from running to completed internally)
+        // running_tools might be empty since it moved to completed
+        assert!(snap.running_tools.is_empty() || snap.running_tools[0].status == "completed");
+    }
+
+    #[test]
+    fn tool_call_reject_removes_approval() {
+        use vtcode_workbench_ui_core::domain::types::ToolCallId;
+
+        let mut adapter = LeptosAdapter::new();
+        let tool_id = ToolCallId::from_string("tc-reject-1");
+
+        adapter.apply_event(RuntimeEvent::ToolCallRequested {
+            id: tool_id.clone(),
+            tool_name: "dangerous_tool".to_string(),
+            args: serde_json::json!({"cmd": "rm -rf /"}),
+            requires_approval: true,
+        });
+
+        assert_eq!(adapter.snapshot_signal().get().approvals.len(), 1);
+
+        let effects = adapter.dispatch(UiAction::RejectToolCall {
+            id: tool_id.clone(),
+        });
+
+        assert!(effects.iter().any(|e| matches!(
+            e,
+            vtcode_workbench_ui_core::domain::effect::UiEffect::RejectToolCall { .. }
+        )));
+        assert!(adapter.snapshot_signal().get().approvals.is_empty());
+    }
 }
