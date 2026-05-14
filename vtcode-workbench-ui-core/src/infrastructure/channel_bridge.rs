@@ -126,3 +126,110 @@ impl RuntimeBridge for ChannelBridge {
         self.alive.load(Ordering::Relaxed)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::domain::action::UiAction;
+    use crate::application::reducer::{reduce, UiState};
+
+    #[tokio::test]
+    async fn submit_message_flows_through_bridge() {
+        let (outgoing_tx, mut outgoing_rx) = mpsc::channel::<OutgoingMessage>(16);
+        let bridge = ChannelBridge::from_channels(outgoing_tx);
+
+        let effects = vec![UiEffect::SendMessageToAgent {
+            text: "hello agent".to_string(),
+        }];
+        bridge.execute_effects(effects).await.unwrap();
+
+        let msg = outgoing_rx.recv().await.unwrap();
+        assert_eq!(
+            msg,
+            OutgoingMessage::Submit {
+                text: "hello agent".to_string()
+            }
+        );
+    }
+
+    #[tokio::test]
+    async fn cancel_flows_through_bridge() {
+        let (outgoing_tx, mut outgoing_rx) = mpsc::channel::<OutgoingMessage>(16);
+        let bridge = ChannelBridge::from_channels(outgoing_tx);
+
+        bridge
+            .execute_effects(vec![UiEffect::CancelRun])
+            .await
+            .unwrap();
+
+        let msg = outgoing_rx.recv().await.unwrap();
+        assert_eq!(msg, OutgoingMessage::Cancel);
+    }
+
+    #[tokio::test]
+    async fn local_effects_dont_send_messages() {
+        let (outgoing_tx, mut outgoing_rx) = mpsc::channel::<OutgoingMessage>(16);
+        let bridge = ChannelBridge::from_channels(outgoing_tx);
+
+        bridge
+            .execute_effects(vec![UiEffect::LoadFileSuggestions {
+                query: "src".to_string(),
+                workspace_root: std::path::PathBuf::from("/tmp"),
+            }])
+            .await
+            .unwrap();
+
+        assert!(outgoing_rx.try_recv().is_err());
+    }
+
+    #[tokio::test]
+    async fn full_flow_reducer_to_bridge() {
+        let (outgoing_tx, mut outgoing_rx) = mpsc::channel::<OutgoingMessage>(16);
+        let bridge = ChannelBridge::from_channels(outgoing_tx);
+
+        let mut state = UiState::default();
+        let effects = reduce(&mut state, UiAction::SubmitMessage {
+            text: "Fix the bug".to_string(),
+        });
+
+        bridge.execute_effects(effects).await.unwrap();
+
+        let msg = outgoing_rx.recv().await.unwrap();
+        assert_eq!(
+            msg,
+            OutgoingMessage::Submit {
+                text: "Fix the bug".to_string()
+            }
+        );
+    }
+
+    #[tokio::test]
+    async fn bridge_tracks_liveness() {
+        let (outgoing_tx, _) = mpsc::channel::<OutgoingMessage>(16);
+        let bridge = ChannelBridge::from_channels(outgoing_tx);
+
+        assert!(bridge.is_alive());
+        bridge.mark_dead();
+        assert!(!bridge.is_alive());
+    }
+
+    #[tokio::test]
+    async fn approve_tool_call_flows_through_bridge() {
+        let (outgoing_tx, mut outgoing_rx) = mpsc::channel::<OutgoingMessage>(16);
+        let bridge = ChannelBridge::from_channels(outgoing_tx);
+
+        let id = crate::domain::types::ToolCallId::from_string("tc-approve-1");
+        bridge
+            .execute_effects(vec![UiEffect::ApproveToolCall { id }])
+            .await
+            .unwrap();
+
+        let msg = outgoing_rx.recv().await.unwrap();
+        assert_eq!(
+            msg,
+            OutgoingMessage::Approve {
+                id: "tc-approve-1".to_string()
+            }
+        );
+    }
+}
