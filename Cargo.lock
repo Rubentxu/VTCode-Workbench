@@ -9613,6 +9613,31 @@ dependencies = [
 ]
 
 [[package]]
+name = "vtcode-headless"
+version = "0.1.0"
+dependencies = [
+ "anstyle",
+ "anyhow",
+ "assert_fs",
+ "async-trait",
+ "chrono",
+ "futures",
+ "hashbrown 0.17.0",
+ "reqwest 0.12.28",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "tokio",
+ "tokio-test",
+ "tracing",
+ "uuid",
+ "vtcode-commons",
+ "vtcode-config",
+ "vtcode-core",
+ "vtcode-theme",
+]
+
+[[package]]
 name = "vtcode-indexer"
 version = "0.105.11"
 dependencies = [
@@ -9785,6 +9810,9 @@ dependencies = [
  "tracing",
  "tracing-subscriber",
  "uuid",
+ "vtcode-core",
+ "vtcode-headless",
+ "vtcode-tui",
  "vtcode-workbench-ui-core",
 ]
 

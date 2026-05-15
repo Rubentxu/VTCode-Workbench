@@ -2,30 +2,18 @@
 //!
 //! This module contains the turn loop implementation adapted from
 //! `vtcode/src/agent/runloop/unified/turn/`.
-//!
-//! # Status
-//!
-//! This is a placeholder. Full implementation requires copying and adapting
-//! the turn processing logic from the unified runloop.
 
-use anyhow::Result;
-use vtcode_core::config::loader::VTCodeConfig;
-use vtcode_core::config::types::AgentConfig;
-use vtcode_core::core::interfaces::session::PlanModeEntrySource;
+// Headless shims — replace TUI-specific implementations
+pub mod headless_overlay;
+pub mod headless_postamble;
+pub mod headless_renderer;
+pub mod headless_ui;
 
-/// Run a single agent turn in unified mode (headless adaptation).
-///
-/// This is a placeholder function signature that matches the original
-/// `run_single_agent_loop_unified` from the unified runloop.
-pub async fn run_single_agent_loop_unified(
-    _agent_config: &AgentConfig,
-    _vt_config: Option<VTCodeConfig>,
-    _skip_confirmations: bool,
-    _full_auto: bool,
-    _plan_mode_entry_source: PlanModeEntrySource,
-    _resume: Option<()>,
-    _steering_receiver: Option<tokio::sync::mpsc::UnboundedReceiver<()>>,
-) -> Result<()> {
-    // Placeholder - full implementation requires extensive adaptation
-    Ok(())
-}
+// Context structs
+pub mod context;
+pub mod headless_session;
+
+// Re-exports for convenience
+pub use context::{HeadlessCtrlCState, HeadlessTurnContext};
+pub use headless_overlay::{OverlayWaitOutcome, HeadlessCtrlCState as OverlayCtrlCState};
+pub use headless_session::HeadlessSessionContext;

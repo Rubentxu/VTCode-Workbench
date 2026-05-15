@@ -20,19 +20,26 @@
 //! See `vtcode-workbench-ui-core/src/infrastructure/protocol.rs` for the
 //! message types.
 
+pub mod app;
+pub mod bridge;
+pub mod runtime;
 pub mod session;
+pub mod transport;
 pub mod ws;
 
 use anyhow::Result;
-use axum::Router;
-use tower_http::services::ServeDir;
+use std::sync::Arc;
 use tracing::info;
+
+use crate::session::factory::WebHostSessionFactory;
+use crate::session::manager::SessionManager;
 
 /// Run the web server.
 pub async fn run_server(addr: &str, static_dir: &str) -> Result<()> {
-    let app = Router::new()
-        .route("/ws", axum::routing::get(ws::ws_handler))
-        .fallback_service(ServeDir::new(static_dir));
+    let factory = Arc::new(WebHostSessionFactory);
+    let runner = Arc::new(crate::session::runner::EmbeddedRuntimeSessionRunner);
+    let session_manager = Arc::new(SessionManager::new(factory, runner));
+    let app = app::build_app(static_dir, session_manager);
 
     let listener = tokio::net::TcpListener::bind(addr).await?;
     info!("VTCode Web Server listening on {addr}");
