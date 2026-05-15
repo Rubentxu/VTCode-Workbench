@@ -6,6 +6,7 @@ pub mod composer;
 pub mod diff_viewer;
 pub mod file_picker;
 pub mod header;
+pub mod mcp_panel;
 pub mod session_panel;
 pub mod settings_panel;
 pub mod sidebar;

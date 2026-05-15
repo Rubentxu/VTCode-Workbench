@@ -50,6 +50,9 @@ pub struct UiSnapshot {
 
     /// Saved sessions for resume/fork.
     pub sessions: SessionsView,
+
+    /// MCP server connections and tools.
+    pub mcp: McpView,
 }
 
 impl Default for UiSnapshot {
@@ -67,6 +70,7 @@ impl Default for UiSnapshot {
             status_bar: StatusBarView::default(),
             settings: SettingsView::default(),
             sessions: SessionsView::default(),
+            mcp: McpView::default(),
         }
     }
 }
@@ -241,4 +245,41 @@ pub struct SessionSummaryView {
     pub model: String,
     pub workspace_name: String,
     pub message_count: usize,
+}
+
+/// MCP view — connection status and tools.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct McpView {
+    /// Whether the MCP panel is open.
+    pub is_open: bool,
+
+    /// All MCP servers and their tools.
+    pub servers: Vec<McpServerView>,
+}
+
+/// Connection status for an MCP server.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(tag = "status", rename_all = "lowercase")]
+pub enum McpServerStatusView {
+    Connected,
+    Connecting,
+    Disconnected,
+    Error { message: String },
+}
+
+/// An MCP tool available in the UI.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct McpToolView {
+    pub name: String,
+    pub description: String,
+    pub provider: String,
+    pub enabled: bool,
+}
+
+/// An MCP server in the UI.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct McpServerView {
+    pub name: String,
+    pub status: McpServerStatusView,
+    pub tools: Vec<McpToolView>,
 }

@@ -114,4 +114,23 @@ pub enum UiAction {
 
     /// Update the LLM model.
     SetModel { model: String },
+
+    // ─── MCP ──────────────────────────────────────────────────────────────
+    /// Open the MCP panel.
+    OpenMcpPanel,
+
+    /// Close the MCP panel.
+    CloseMcpPanel,
+
+    /// Toggle the MCP panel open/closed.
+    ToggleMcpPanel,
+
+    /// Enable or disable a specific MCP tool.
+    SetMcpToolEnabled { server: String, tool: String, enabled: bool },
+
+    /// Connect to an MCP server.
+    ConnectMcpServer { name: String },
+
+    /// Disconnect from an MCP server.
+    DisconnectMcpServer { name: String },
 }

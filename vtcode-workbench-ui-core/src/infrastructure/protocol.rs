@@ -196,6 +196,10 @@ pub fn translate_outgoing(effect: UiEffect) -> Option<OutgoingMessage> {
         // Visual effects — handled by the renderer directly
         UiEffect::ApplyTheme { .. } => None,
         UiEffect::ApplyFontSize { .. } => None,
+        // MCP effects — renderer manages server connections locally
+        UiEffect::ConnectMcpServer { .. } => None,
+        UiEffect::DisconnectMcpServer { .. } => None,
+        UiEffect::SetMcpToolEnabled { .. } => None,
     }
 }
 

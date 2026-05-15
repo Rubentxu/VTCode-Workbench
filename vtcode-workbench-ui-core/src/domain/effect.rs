@@ -50,4 +50,14 @@ pub enum UiEffect {
 
     /// Apply a font size to the renderer.
     ApplyFontSize { size: u8 },
+
+    // ─── MCP ──────────────────────────────────────────────────────────────
+    /// Connect to an MCP server.
+    ConnectMcpServer { name: String },
+
+    /// Disconnect from an MCP server.
+    DisconnectMcpServer { name: String },
+
+    /// Enable or disable an MCP tool.
+    SetMcpToolEnabled { server: String, tool: String, enabled: bool },
 }

@@ -18,7 +18,7 @@ use crate::domain::action::UiAction;
 use crate::domain::effect::UiEffect;
 use crate::domain::state::{
     ApprovalRequest, ComposerState, CommandPaletteState, DiffState, FilePickerState,
-    PanelState, SessionSummary, SessionsState, SessionUiState, StatusBarState,
+    McpState, PanelState, SessionSummary, SessionUiState, StatusBarState,
     TimelineState, ToolState,
 };
 use crate::domain::types::ActivePanel;
@@ -37,9 +37,10 @@ use crate::domain::view::UiSnapshot;
      pub diffs: DiffState,
      pub panels: PanelState,
      pub status: StatusBarState,
-     pub settings: crate::domain::state::SettingsState,
-     pub sessions: crate::domain::state::SessionsState,
- }
+    pub settings: crate::domain::state::SettingsState,
+    pub sessions: crate::domain::state::SessionsState,
+    pub mcp: McpState,
+}
 
 impl Default for UiState {
     fn default() -> Self {
@@ -63,6 +64,7 @@ impl Default for UiState {
             status: StatusBarState::default(),
             settings: crate::domain::state::SettingsState::default(),
             sessions: crate::domain::state::SessionsState::default(),
+            mcp: McpState::default(),
          }
     }
 }
@@ -303,6 +305,42 @@ impl UiState {
                     .collect(),
                 current_id: self.sessions.current_id.as_ref().map(|id| id.to_string()),
             },
+
+            mcp: McpView {
+                is_open: self.mcp.is_open,
+                servers: self
+                    .mcp
+                    .servers
+                    .iter()
+                    .map(|s| McpServerView {
+                        name: s.name.clone(),
+                        status: match &s.status {
+                            crate::domain::state::McpServerStatus::Connected => {
+                                McpServerStatusView::Connected
+                            }
+                            crate::domain::state::McpServerStatus::Connecting => {
+                                McpServerStatusView::Connecting
+                            }
+                            crate::domain::state::McpServerStatus::Disconnected => {
+                                McpServerStatusView::Disconnected
+                            }
+                            crate::domain::state::McpServerStatus::Error(msg) => {
+                                McpServerStatusView::Error { message: msg.clone() }
+                            }
+                        },
+                        tools: s
+                            .tools
+                            .iter()
+                            .map(|t| McpToolView {
+                                name: t.name.clone(),
+                                description: t.description.clone(),
+                                provider: t.provider.clone(),
+                                enabled: t.enabled,
+                            })
+                            .collect(),
+                    })
+                    .collect(),
+            },
         }
     }
 }
@@ -526,6 +564,53 @@ pub fn reduce(state: &mut UiState, action: UiAction) -> Vec<UiEffect> {
             state.settings.set_model(model);
             Vec::new()
         }
+
+        // ─── MCP ───────────────────────────────────────────────────────
+        UiAction::OpenMcpPanel => {
+            state.mcp.open();
+            Vec::new()
+        }
+
+        UiAction::CloseMcpPanel => {
+            state.mcp.close();
+            Vec::new()
+        }
+
+        UiAction::ToggleMcpPanel => {
+            state.mcp.toggle();
+            Vec::new()
+        }
+
+        UiAction::SetMcpToolEnabled { server, tool, enabled } => {
+            if let Some(s) = state.mcp.servers.iter_mut().find(|s| s.name == server) {
+                if let Some(t) = s.tools.iter_mut().find(|t| t.name == tool) {
+                    t.enabled = enabled;
+                }
+            }
+            vec![crate::domain::effect::UiEffect::SetMcpToolEnabled {
+                server,
+                tool,
+                enabled,
+            }]
+        }
+
+        UiAction::ConnectMcpServer { name } => {
+            // Optimistically set status to Connecting
+            if !state.mcp.servers.iter().any(|s| s.name == *name) {
+                use crate::domain::state::McpServerStatus;
+                state.mcp.servers.push(crate::domain::state::McpServerView {
+                    name: name.clone(),
+                    status: McpServerStatus::Connecting,
+                    tools: Vec::new(),
+                });
+            }
+            vec![crate::domain::effect::UiEffect::ConnectMcpServer { name }]
+        }
+
+        UiAction::DisconnectMcpServer { name } => {
+            state.mcp.servers.retain(|s| s.name != *name);
+            vec![crate::domain::effect::UiEffect::DisconnectMcpServer { name }]
+        }
     }
 }
 
@@ -654,6 +739,7 @@ mod tests {
     use crate::domain::effect::UiEffect;
     use crate::domain::event::RuntimeEvent;
     use crate::domain::types::ToolCallId;
+    use crate::domain::state::{McpServerStatus, McpServerView, McpToolView};
 
     #[test]
     fn submit_message_adds_to_timeline_and_produces_effect() {
@@ -751,5 +837,104 @@ mod tests {
 
         reduce(&mut state, UiAction::ToggleEditingMode);
         assert_eq!(state.session.editing_mode, EditingMode::Edit);
+    }
+
+    #[test]
+    fn mcp_panel_open_close_toggle() {
+        let mut state = UiState::default();
+        assert!(!state.mcp.is_open);
+
+        reduce(&mut state, UiAction::OpenMcpPanel);
+        assert!(state.mcp.is_open);
+
+        reduce(&mut state, UiAction::CloseMcpPanel);
+        assert!(!state.mcp.is_open);
+
+        reduce(&mut state, UiAction::ToggleMcpPanel);
+        assert!(state.mcp.is_open);
+
+        reduce(&mut state, UiAction::ToggleMcpPanel);
+        assert!(!state.mcp.is_open);
+    }
+
+    #[test]
+    fn mcp_connect_disconnect_server() {
+        let mut state = UiState::default();
+        assert!(state.mcp.servers.is_empty());
+
+        let effects = reduce(&mut state, UiAction::ConnectMcpServer { name: "test-server".to_string() });
+        assert!(matches!(&effects[0], UiEffect::ConnectMcpServer { name } if name == "test-server"));
+        assert_eq!(state.mcp.servers.len(), 1);
+        assert!(matches!(state.mcp.servers[0].status, McpServerStatus::Connecting));
+
+        let effects = reduce(&mut state, UiAction::DisconnectMcpServer { name: "test-server".to_string() });
+        assert!(matches!(&effects[0], UiEffect::DisconnectMcpServer { name } if name == "test-server"));
+        assert!(state.mcp.servers.is_empty());
+    }
+
+    #[test]
+    fn mcp_set_tool_enabled() {
+        let mut state = UiState::default();
+
+        // Add a server with a tool
+        state.mcp.servers.push(McpServerView {
+            name: "test".to_string(),
+            status: McpServerStatus::Connected,
+            tools: vec![
+                McpToolView {
+                    name: "tool1".to_string(),
+                    description: "A test tool".to_string(),
+                    provider: "test-provider".to_string(),
+                    enabled: true,
+                },
+            ],
+        });
+
+        let effects = reduce(&mut state, UiAction::SetMcpToolEnabled {
+            server: "test".to_string(),
+            tool: "tool1".to_string(),
+            enabled: false,
+        });
+        assert!(matches!(&effects[0], UiEffect::SetMcpToolEnabled { server, tool, enabled }
+            if server == "test" && tool == "tool1" && !enabled));
+        assert!(!state.mcp.servers[0].tools[0].enabled);
+    }
+
+    #[test]
+    fn mcp_state_is_connected() {
+        let mut state = UiState::default();
+        assert!(!state.mcp.is_connected());
+
+        state.mcp.servers.push(McpServerView {
+            name: "test".to_string(),
+            status: McpServerStatus::Connected,
+            tools: Vec::new(),
+        });
+        assert!(state.mcp.is_connected());
+
+        state.mcp.servers[0].status = McpServerStatus::Disconnected;
+        assert!(!state.mcp.is_connected());
+    }
+
+    #[test]
+    fn mcp_snapshot_serialization() {
+        let mut state = UiState::default();
+        state.mcp.servers.push(McpServerView {
+            name: "test".to_string(),
+            status: McpServerStatus::Connected,
+            tools: vec![McpToolView {
+                name: "tool1".to_string(),
+                description: "desc".to_string(),
+                provider: "prov".to_string(),
+                enabled: true,
+            }],
+        });
+        state.mcp.open();
+
+        let snapshot = state.to_snapshot();
+        let json = serde_json::to_string(&snapshot).unwrap();
+        assert!(json.contains("\"mcp\""));
+        assert!(json.contains("\"is_open\":true"));
+        assert!(json.contains("\"name\":\"test\""));
     }
 }

@@ -11,7 +11,8 @@ mod snapshot;
 
 pub use snapshot::{
     ApprovalView, CommandPaletteView, CommandSuggestionView, ComposerView, DiffHunkView,
-    DiffLineView, FileDiffView, FilePickerView, FileSuggestionView, PanelView,
-    SessionSummaryView, SessionView, SessionsView, SettingsView, StatusBarItemView,
-    StatusBarView, TimelineItemView, TimelineItemType, ToolRunView, UiSnapshot,
+    DiffLineView, FileDiffView, FilePickerView, FileSuggestionView, McpServerStatusView,
+    McpServerView, McpToolView, McpView, PanelView, SessionSummaryView, SessionView,
+    SessionsView, SettingsView, StatusBarItemView, StatusBarView, TimelineItemView,
+    TimelineItemType, ToolRunView, UiSnapshot,
 };

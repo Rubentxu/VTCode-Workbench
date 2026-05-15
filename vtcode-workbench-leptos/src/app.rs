@@ -23,6 +23,7 @@ use crate::components::command_palette::CommandPalette;
 use crate::components::composer::Composer;
 use crate::components::file_picker::FilePicker;
 use crate::components::header::Header;
+use crate::components::mcp_panel::McpPanel;
 use crate::components::settings_panel::SettingsPanel;
 use crate::components::sidebar::Sidebar;
 use crate::components::status_bar::StatusBar;
@@ -96,6 +97,10 @@ pub fn App() -> impl IntoView {
                 ev.prevent_default();
                 on_action.run(vtcode_workbench_ui_core::UiAction::ToggleSettings);
             }
+            (true, "m") => {
+                ev.prevent_default();
+                on_action.run(vtcode_workbench_ui_core::UiAction::ToggleMcpPanel);
+            }
             _ => {}
         }
     };
@@ -149,6 +154,7 @@ pub fn App() -> impl IntoView {
             <CommandPalette snapshot=snapshot on_action=on_action />
             <FilePicker snapshot=snapshot on_action=on_action />
             <SettingsPanel snapshot=snapshot on_action=on_action />
+            <McpPanel snapshot=snapshot on_action=on_action />
         </div>
     }
 }
