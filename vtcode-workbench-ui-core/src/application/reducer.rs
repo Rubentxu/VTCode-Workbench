@@ -1033,4 +1033,307 @@ mod tests {
         assert!(json.contains("\"is_open\":true"));
         assert!(json.contains("\"name\":\"test\""));
     }
+
+    // ─── Collaboration tests ────────────────────────────────────────────────
+
+    #[test]
+    fn activate_collab_sets_is_active() {
+        let mut state = UiState::default();
+        assert!(!state.collab.is_active);
+
+        reduce(&mut state, UiAction::ActivateCollab);
+
+        assert!(state.collab.is_active);
+    }
+
+    #[test]
+    fn deactivate_collab_clears_state() {
+        let mut state = UiState::default();
+        state.collab.activate();
+        state.collab.set_local_user(crate::domain::state::CollabUser {
+            id: "local".to_string(),
+            name: "Local User".to_string(),
+            avatar: "L".to_string(),
+            color: "#ff0000".to_string(),
+            cursor: None,
+        });
+        state.collab.add_user(crate::domain::state::CollabUser {
+            id: "remote1".to_string(),
+            name: "Remote User".to_string(),
+            avatar: "R".to_string(),
+            color: "#00ff00".to_string(),
+            cursor: None,
+        });
+        assert!(state.collab.is_active);
+        assert!(state.collab.local_user.is_some());
+        assert_eq!(state.collab.remote_users.len(), 1);
+
+        reduce(&mut state, UiAction::DeactivateCollab);
+
+        assert!(!state.collab.is_active);
+        // local_user is preserved on deactivate (session info retained)
+        assert!(state.collab.local_user.is_some());
+        // remote_users are cleared
+        assert!(state.collab.remote_users.is_empty());
+    }
+
+    #[test]
+    fn join_collab_session_activates_and_produces_effect() {
+        let mut state = UiState::default();
+        assert!(!state.collab.is_active);
+
+        let effects = reduce(&mut state, UiAction::JoinCollabSession {
+            invite_code: "ABC123".to_string(),
+        });
+
+        assert!(state.collab.is_active);
+        assert_eq!(effects.len(), 1);
+        assert!(matches!(&effects[0], UiEffect::JoinCollabSession { invite_code }
+            if invite_code == "ABC123"));
+    }
+
+    #[test]
+    fn leave_collab_session_deactivates_and_clears_users() {
+        let mut state = UiState::default();
+        state.collab.activate();
+        state.collab.add_user(crate::domain::state::CollabUser {
+            id: "remote1".to_string(),
+            name: "Remote".to_string(),
+            avatar: "R".to_string(),
+            color: "#0000ff".to_string(),
+            cursor: None,
+        });
+
+        let effects = reduce(&mut state, UiAction::LeaveCollabSession);
+
+        assert!(!state.collab.is_active);
+        assert!(state.collab.remote_users.is_empty());
+        assert_eq!(effects.len(), 1);
+        assert!(matches!(&effects[0], UiEffect::LeaveCollabSession));
+    }
+
+    #[test]
+    fn collab_user_joined_adds_remote_user() {
+        let mut state = UiState::default();
+
+        reduce(&mut state, UiAction::CollabUserJoined {
+            id: "user1".to_string(),
+            name: "Alice".to_string(),
+            avatar: "A".to_string(),
+            color: "#ff00ff".to_string(),
+        });
+
+        assert!(state.collab.has_remote_users());
+        assert_eq!(state.collab.remote_users.len(), 1);
+        assert_eq!(state.collab.remote_users[0].id, "user1");
+        assert_eq!(state.collab.remote_users[0].name, "Alice");
+    }
+
+    #[test]
+    fn collab_user_joined_prevents_duplicates() {
+        let mut state = UiState::default();
+
+        reduce(&mut state, UiAction::CollabUserJoined {
+            id: "user1".to_string(),
+            name: "Alice".to_string(),
+            avatar: "A".to_string(),
+            color: "#ff00ff".to_string(),
+        });
+        reduce(&mut state, UiAction::CollabUserJoined {
+            id: "user1".to_string(),
+            name: "Alice Renamed".to_string(),
+            avatar: "AR".to_string(),
+            color: "#ffff00".to_string(),
+        });
+
+        assert_eq!(state.collab.remote_users.len(), 1);
+        assert_eq!(state.collab.remote_users[0].name, "Alice"); // unchanged
+    }
+
+    #[test]
+    fn collab_user_left_removes_user() {
+        let mut state = UiState::default();
+        state.collab.add_user(crate::domain::state::CollabUser {
+            id: "user1".to_string(),
+            name: "Alice".to_string(),
+            avatar: "A".to_string(),
+            color: "#ff00ff".to_string(),
+            cursor: None,
+        });
+        state.collab.add_user(crate::domain::state::CollabUser {
+            id: "user2".to_string(),
+            name: "Bob".to_string(),
+            avatar: "B".to_string(),
+            color: "#00ffff".to_string(),
+            cursor: None,
+        });
+
+        reduce(&mut state, UiAction::CollabUserLeft { id: "user1".to_string() });
+
+        assert_eq!(state.collab.remote_users.len(), 1);
+        assert_eq!(state.collab.remote_users[0].id, "user2");
+    }
+
+    #[test]
+    fn update_cursor_position_updates_local_user_cursor() {
+        let mut state = UiState::default();
+        state.collab.set_local_user(crate::domain::state::CollabUser {
+            id: "local".to_string(),
+            name: "Me".to_string(),
+            avatar: "M".to_string(),
+            color: "#ffffff".to_string(),
+            cursor: None,
+        });
+
+        let effects = reduce(&mut state, UiAction::UpdateCursorPosition {
+            file: "src/main.rs".to_string(),
+            line: 42,
+            column: 10,
+        });
+
+        let cursor = state.collab.local_user.as_ref().unwrap().cursor.as_ref().unwrap();
+        assert_eq!(cursor.file, "src/main.rs");
+        assert_eq!(cursor.line, 42);
+        assert_eq!(cursor.column, 10);
+        assert_eq!(effects.len(), 1);
+        assert!(matches!(&effects[0], UiEffect::BroadcastCursor { file, line, column }
+            if file == "src/main.rs" && *line == 42 && *column == 10));
+    }
+
+    #[test]
+    fn update_cursor_position_no_local_user_still_broadcasts() {
+        let mut state = UiState::default();
+        assert!(state.collab.local_user.is_none());
+
+        // Even without a local user, the broadcast effect is produced
+        // (the cursor might come from a remote source that needs forwarding)
+        let effects = reduce(&mut state, UiAction::UpdateCursorPosition {
+            file: "src/main.rs".to_string(),
+            line: 42,
+            column: 10,
+        });
+
+        assert_eq!(effects.len(), 1);
+        assert!(matches!(&effects[0], UiEffect::BroadcastCursor { file, line, column }
+            if file == "src/main.rs" && *line == 42 && *column == 10));
+    }
+
+    #[test]
+    fn collab_cursor_moved_updates_remote_user_cursor() {
+        let mut state = UiState::default();
+        state.collab.add_user(crate::domain::state::CollabUser {
+            id: "user1".to_string(),
+            name: "Alice".to_string(),
+            avatar: "A".to_string(),
+            color: "#ff00ff".to_string(),
+            cursor: None,
+        });
+
+        reduce(&mut state, UiAction::CollabCursorMoved {
+            user_id: "user1".to_string(),
+            file: "src/lib.rs".to_string(),
+            line: 100,
+            column: 5,
+        });
+
+        let cursor = state.collab.remote_users[0].cursor.as_ref().unwrap();
+        assert_eq!(cursor.file, "src/lib.rs");
+        assert_eq!(cursor.line, 100);
+        assert_eq!(cursor.column, 5);
+    }
+
+    #[test]
+    fn collab_user_count_includes_local_and_remote() {
+        let mut state = UiState::default();
+        assert_eq!(state.collab.user_count(), 0);
+
+        state.collab.set_local_user(crate::domain::state::CollabUser {
+            id: "local".to_string(),
+            name: "Me".to_string(),
+            avatar: "M".to_string(),
+            color: "#ffffff".to_string(),
+            cursor: None,
+        });
+        assert_eq!(state.collab.user_count(), 1);
+
+        state.collab.add_user(crate::domain::state::CollabUser {
+            id: "r1".to_string(),
+            name: "R1".to_string(),
+            avatar: "1".to_string(),
+            color: "#111111".to_string(),
+            cursor: None,
+        });
+        state.collab.add_user(crate::domain::state::CollabUser {
+            id: "r2".to_string(),
+            name: "R2".to_string(),
+            avatar: "2".to_string(),
+            color: "#222222".to_string(),
+            cursor: None,
+        });
+        assert_eq!(state.collab.user_count(), 3);
+    }
+
+    #[test]
+    fn collab_snapshot_serialization() {
+        let mut state = UiState::default();
+        state.collab.activate();
+        state.collab.set_local_user(crate::domain::state::CollabUser {
+            id: "local".to_string(),
+            name: "Me".to_string(),
+            avatar: "M".to_string(),
+            color: "#ffffff".to_string(),
+            cursor: Some(crate::domain::state::CursorPosition {
+                file: "src/main.rs".to_string(),
+                line: 10,
+                column: 5,
+            }),
+        });
+        state.collab.add_user(crate::domain::state::CollabUser {
+            id: "remote1".to_string(),
+            name: "Alice".to_string(),
+            avatar: "A".to_string(),
+            color: "#ff00ff".to_string(),
+            cursor: None,
+        });
+
+        let snapshot = state.to_snapshot();
+        let json = serde_json::to_string(&snapshot).unwrap();
+
+        assert!(json.contains("\"collab\""));
+        assert!(json.contains("\"is_active\":true"));
+        assert!(json.contains("\"local_user\""));
+        assert!(json.contains("\"remote_users\""));
+        assert!(json.contains("\"name\":\"Me\""));
+        assert!(json.contains("\"name\":\"Alice\""));
+    }
+
+    #[test]
+    fn collab_find_user() {
+        let mut state = UiState::default();
+        state.collab.set_local_user(crate::domain::state::CollabUser {
+            id: "local".to_string(),
+            name: "Me".to_string(),
+            avatar: "M".to_string(),
+            color: "#ffffff".to_string(),
+            cursor: None,
+        });
+        state.collab.add_user(crate::domain::state::CollabUser {
+            id: "remote1".to_string(),
+            name: "Alice".to_string(),
+            avatar: "A".to_string(),
+            color: "#ff00ff".to_string(),
+            cursor: None,
+        });
+
+        // Find local user
+        let user = state.collab.find_user("local").unwrap();
+        assert_eq!(user.name, "Me");
+
+        // Find remote user
+        let user = state.collab.find_user("remote1").unwrap();
+        assert_eq!(user.name, "Alice");
+
+        // Non-existent user
+        assert!(state.collab.find_user("nonexistent").is_none());
+    }
 }
