@@ -135,6 +135,7 @@ members = [
     "vtcode-workbench-leptos",
     "vtcode-workbench-desktop",
     "vtcode-web-server",
+    "vtcode-headless",
 ]
 default-members = [".", "vtcode-core", "vtcode-tui"]
 exclude = ["zed-extension", "vtcode-process-hardening"]

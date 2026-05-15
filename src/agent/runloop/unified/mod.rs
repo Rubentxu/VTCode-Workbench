@@ -61,4 +61,4 @@ pub(crate) mod reasoning;
 pub(crate) mod tool_call_safety;
 
 pub(crate) use intent_extractor::extract_action_from_messages;
-pub(crate) use session_runtime::UnifiedSessionRuntime;
+pub use session_runtime::{UnifiedSessionRuntime, run_headless_agent_loop};

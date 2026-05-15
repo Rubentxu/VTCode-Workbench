@@ -10,6 +10,9 @@ name = "vtcode-web-server"
 path = "src/main.rs"
 
 [dependencies]
+vtcode-core = { path = "../vtcode-core", version = "0.105.11", default-features = false }
+vtcode-headless = { path = "../vtcode-headless", version = "0.1.0" }
+vtcode-tui = { path = "../vtcode-tui", version = "0.105.11" }
 vtcode-workbench-ui-core = { workspace = true, features = ["tokio", "commons"] }
 serde = { workspace = true }
 serde_json = { workspace = true }

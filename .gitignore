@@ -817,6 +817,7 @@ GEMINI.md
 vtcode.toml
 
 plans/
+sdd/
 # Workbench local docs (not for upstream)
 specs/
 docs/workbench/

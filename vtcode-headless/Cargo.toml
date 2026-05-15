@@ -1,0 +1,29 @@
+[package]
+name = "vtcode-headless"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.92"
+description = "Headless VTCode runtime — extracted from vtcode/src/agent/runloop/unified"
+
+[dependencies]
+vtcode-core = { path = "../vtcode-core", version = "0.105.11", default-features = false }
+vtcode-commons = { path = "../vtcode-commons", version = "0.105.11", default-features = false }
+vtcode-config = { path = "../vtcode-config", version = "0.105.11" }
+vtcode-theme = { path = "../vtcode-theme", version = "0.105.11" }
+tokio = { workspace = true }
+anyhow = { workspace = true }
+tracing = { workspace = true }
+anstyle = { workspace = true }
+async-trait = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+hashbrown = { workspace = true }
+chrono = { workspace = true }
+uuid = { workspace = true }
+futures = { workspace = true }
+reqwest = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }
+assert_fs = { workspace = true }
+tokio-test = "0.4"
