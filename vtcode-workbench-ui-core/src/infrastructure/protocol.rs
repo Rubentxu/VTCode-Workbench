@@ -200,6 +200,10 @@ pub fn translate_outgoing(effect: UiEffect) -> Option<OutgoingMessage> {
         UiEffect::ConnectMcpServer { .. } => None,
         UiEffect::DisconnectMcpServer { .. } => None,
         UiEffect::SetMcpToolEnabled { .. } => None,
+        // Collaboration effects — handled locally or via separate collab channel
+        UiEffect::JoinCollabSession { .. } => None,
+        UiEffect::LeaveCollabSession => None,
+        UiEffect::BroadcastCursor { .. } => None,
     }
 }
 

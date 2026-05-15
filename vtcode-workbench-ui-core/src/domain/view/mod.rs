@@ -10,9 +10,10 @@
 mod snapshot;
 
 pub use snapshot::{
-    ApprovalView, CommandPaletteView, CommandSuggestionView, ComposerView, DiffHunkView,
-    DiffLineView, FileDiffView, FilePickerView, FileSuggestionView, McpServerStatusView,
-    McpServerView, McpToolView, McpView, PanelView, SessionSummaryView, SessionView,
-    SessionsView, SettingsView, StatusBarItemView, StatusBarView, TimelineItemView,
-    TimelineItemType, ToolRunView, UiSnapshot,
+    ApprovalView, CollabUserStatusView, CollabUserView, CollabView, CommandPaletteView,
+    CommandSuggestionView, ComposerView, CursorPositionView, DiffHunkView, DiffLineView,
+    FileDiffView, FilePickerView, FileSuggestionView, McpServerStatusView, McpServerView,
+    McpToolView, McpView, PanelView, SessionSummaryView, SessionView, SessionsView,
+    SettingsView, StatusBarItemView, StatusBarView, TimelineItemView, TimelineItemType,
+    ToolRunView, UiSnapshot,
 };

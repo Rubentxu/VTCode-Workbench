@@ -1,6 +1,8 @@
 //! Leptos components for VTCode Workbench.
 
 pub mod approval;
+pub mod collab_avatars;
+pub mod collab_panel;
 pub mod command_palette;
 pub mod composer;
 pub mod diff_viewer;

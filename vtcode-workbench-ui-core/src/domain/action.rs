@@ -133,4 +133,29 @@ pub enum UiAction {
 
     /// Disconnect from an MCP server.
     DisconnectMcpServer { name: String },
+
+    // ─── Collaboration ───────────────────────────────────────────────────────
+    /// Activate collaboration mode.
+    ActivateCollab,
+
+    /// Deactivate collaboration mode.
+    DeactivateCollab,
+
+    /// Join a collaboration session by invite code.
+    JoinCollabSession { invite_code: String },
+
+    /// Leave the current collaboration session.
+    LeaveCollabSession,
+
+    /// Update the local user's cursor position.
+    UpdateCursorPosition { file: String, line: u32, column: u32 },
+
+    /// A remote user joined the session.
+    CollabUserJoined { id: String, name: String, avatar: String, color: String },
+
+    /// A remote user left the session.
+    CollabUserLeft { id: String },
+
+    /// A remote user's cursor moved.
+    CollabCursorMoved { user_id: String, file: String, line: u32, column: u32 },
 }

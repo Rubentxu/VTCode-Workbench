@@ -17,7 +17,7 @@
 use crate::domain::action::UiAction;
 use crate::domain::effect::UiEffect;
 use crate::domain::state::{
-    ApprovalRequest, ComposerState, CommandPaletteState, DiffState, FilePickerState,
+    ApprovalRequest, CollabState, ComposerState, CommandPaletteState, DiffState, FilePickerState,
     McpState, PanelState, SessionSummary, SessionUiState, StatusBarState,
     TimelineState, ToolState,
 };
@@ -40,6 +40,7 @@ use crate::domain::view::UiSnapshot;
     pub settings: crate::domain::state::SettingsState,
     pub sessions: crate::domain::state::SessionsState,
     pub mcp: McpState,
+    pub collab: CollabState,
 }
 
 impl Default for UiState {
@@ -65,6 +66,7 @@ impl Default for UiState {
             settings: crate::domain::state::SettingsState::default(),
             sessions: crate::domain::state::SessionsState::default(),
             mcp: McpState::default(),
+            collab: CollabState::default(),
          }
     }
 }
@@ -341,6 +343,39 @@ impl UiState {
                     })
                     .collect(),
             },
+
+            collab: CollabView {
+                is_active: self.collab.is_active,
+                local_user: self.collab.local_user.as_ref().map(|u| CollabUserView {
+                    id: u.id.clone(),
+                    name: u.name.clone(),
+                    avatar: u.avatar.clone(),
+                    color: u.color.clone(),
+                    status: CollabUserStatusView::Connected,
+                    cursor: u.cursor.as_ref().map(|c| CursorPositionView {
+                        file: c.file.clone(),
+                        line: c.line,
+                        column: c.column,
+                    }),
+                }),
+                remote_users: self
+                    .collab
+                    .remote_users
+                    .iter()
+                    .map(|u| CollabUserView {
+                        id: u.id.clone(),
+                        name: u.name.clone(),
+                        avatar: u.avatar.clone(),
+                        color: u.color.clone(),
+                        status: CollabUserStatusView::Connected,
+                        cursor: u.cursor.as_ref().map(|c| CursorPositionView {
+                            file: c.file.clone(),
+                            line: c.line,
+                            column: c.column,
+                        }),
+                    })
+                    .collect(),
+            },
         }
     }
 }
@@ -610,6 +645,67 @@ pub fn reduce(state: &mut UiState, action: UiAction) -> Vec<UiEffect> {
         UiAction::DisconnectMcpServer { name } => {
             state.mcp.servers.retain(|s| s.name != *name);
             vec![crate::domain::effect::UiEffect::DisconnectMcpServer { name }]
+        }
+
+        // ─── Collaboration ─────────────────────────────────────────────────
+        UiAction::ActivateCollab => {
+            state.collab.activate();
+            Vec::new()
+        }
+
+        UiAction::DeactivateCollab => {
+            state.collab.deactivate();
+            state.collab.remote_users.clear();
+            Vec::new()
+        }
+
+        UiAction::JoinCollabSession { invite_code } => {
+            state.collab.activate();
+            vec![crate::domain::effect::UiEffect::JoinCollabSession {
+                invite_code,
+            }]
+        }
+
+        UiAction::LeaveCollabSession => {
+            state.collab.deactivate();
+            state.collab.remote_users.clear();
+            vec![crate::domain::effect::UiEffect::LeaveCollabSession]
+        }
+
+        UiAction::UpdateCursorPosition { file, line, column } => {
+            let cursor = crate::domain::state::CursorPosition { file: file.clone(), line, column };
+            if let Some(user) = state.collab.local_user.as_mut() {
+                user.cursor = Some(cursor);
+            }
+            vec![crate::domain::effect::UiEffect::BroadcastCursor {
+                file,
+                line,
+                column,
+            }]
+        }
+
+        UiAction::CollabUserJoined { id, name, avatar, color } => {
+            state.collab.add_user(crate::domain::state::CollabUser {
+                id,
+                name,
+                avatar,
+                color,
+                cursor: None,
+            });
+            Vec::new()
+        }
+
+        UiAction::CollabUserLeft { id } => {
+            state.collab.remove_user(&id);
+            Vec::new()
+        }
+
+        UiAction::CollabCursorMoved { user_id, file, line, column } => {
+            state.collab.update_cursor(
+                &user_id,
+                Some(crate::domain::state::CursorPosition { file, line, column }),
+            );
+            Vec::new()
         }
     }
 }

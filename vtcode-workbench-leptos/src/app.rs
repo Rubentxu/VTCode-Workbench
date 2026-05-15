@@ -19,6 +19,8 @@ use leptos::prelude::*;
 use leptos::ev;
 
 use crate::components::approval::ApprovalQueue;
+use crate::components::collab_avatars::CollabAvatars;
+use crate::components::collab_panel::CollabPanel;
 use crate::components::command_palette::CommandPalette;
 use crate::components::composer::Composer;
 use crate::components::file_picker::FilePicker;
@@ -101,6 +103,10 @@ pub fn App() -> impl IntoView {
                 ev.prevent_default();
                 on_action.run(vtcode_workbench_ui_core::UiAction::ToggleMcpPanel);
             }
+            (true, "c") => {
+                ev.prevent_default();
+                on_action.run(vtcode_workbench_ui_core::UiAction::ActivateCollab);
+            }
             _ => {}
         }
     };
@@ -126,6 +132,7 @@ pub fn App() -> impl IntoView {
                 on_toggle_inspector=Callback::new(move |()| set_inspector.update(|v| *v = !*v))
                 on_open_settings=Callback::new(move |()| on_action.run(vtcode_workbench_ui_core::UiAction::ToggleSettings))
             />
+            <CollabAvatars snapshot=snapshot on_action=on_action />
             <ApprovalQueue snapshot=snapshot on_action=on_action />
             <div class="app-body">
                 <Show when=move || sidebar_open.get()>
@@ -155,6 +162,7 @@ pub fn App() -> impl IntoView {
             <FilePicker snapshot=snapshot on_action=on_action />
             <SettingsPanel snapshot=snapshot on_action=on_action />
             <McpPanel snapshot=snapshot on_action=on_action />
+            <CollabPanel snapshot=snapshot on_action=on_action />
         </div>
     }
 }

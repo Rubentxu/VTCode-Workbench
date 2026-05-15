@@ -13,6 +13,7 @@ mod settings;
 mod status;
 mod timeline;
 mod tools;
+mod collab;
 
 pub use approvals::{ApprovalRequest, ApprovalState};
 pub use command_palette::{CommandPaletteState, CommandSuggestion};
@@ -27,3 +28,4 @@ pub use settings::{SettingsState, Theme};
 pub use status::{StatusBarState, StatusItem};
 pub use timeline::{TimelineItem, TimelineState};
 pub use tools::{ToolRun, ToolState};
+pub use collab::{CollabState, CollabUser, CollabUserStatus, CursorPosition};

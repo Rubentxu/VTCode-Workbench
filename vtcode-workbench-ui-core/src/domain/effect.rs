@@ -60,4 +60,14 @@ pub enum UiEffect {
 
     /// Enable or disable an MCP tool.
     SetMcpToolEnabled { server: String, tool: String, enabled: bool },
+
+    // ─── Collaboration ───────────────────────────────────────────────────────
+    /// Join a collaboration session.
+    JoinCollabSession { invite_code: String },
+
+    /// Leave the collaboration session.
+    LeaveCollabSession,
+
+    /// Broadcast cursor position to collaborators.
+    BroadcastCursor { file: String, line: u32, column: u32 },
 }

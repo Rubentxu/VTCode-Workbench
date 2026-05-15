@@ -53,6 +53,9 @@ pub struct UiSnapshot {
 
     /// MCP server connections and tools.
     pub mcp: McpView,
+
+    /// Collaboration state.
+    pub collab: CollabView,
 }
 
 impl Default for UiSnapshot {
@@ -71,6 +74,7 @@ impl Default for UiSnapshot {
             settings: SettingsView::default(),
             sessions: SessionsView::default(),
             mcp: McpView::default(),
+            collab: CollabView::default(),
         }
     }
 }
@@ -282,4 +286,52 @@ pub struct McpServerView {
     pub name: String,
     pub status: McpServerStatusView,
     pub tools: Vec<McpToolView>,
+}
+
+/// Collaboration view — users and presence.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct CollabView {
+    /// Whether collaboration mode is active.
+    pub is_active: bool,
+
+    /// Local user (self).
+    pub local_user: Option<CollabUserView>,
+
+    /// Remote collaborators.
+    pub remote_users: Vec<CollabUserView>,
+}
+
+impl CollabView {
+    /// Check if there are any remote users.
+    pub fn has_remote_users(&self) -> bool {
+        !self.remote_users.is_empty()
+    }
+}
+
+/// Connection status for a collaborator in the UI.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(tag = "status", rename_all = "lowercase")]
+pub enum CollabUserStatusView {
+    Connected,
+    Connecting,
+    Disconnected,
+}
+
+/// A collaborator's view.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct CollabUserView {
+    pub id: String,
+    pub name: String,
+    pub avatar: String,
+    pub color: String,
+    pub status: CollabUserStatusView,
+    pub cursor: Option<CursorPositionView>,
+}
+
+/// Cursor position in a file (UI view).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct CursorPositionView {
+    pub file: String,
+    pub line: u32,
+    pub column: u32,
 }
