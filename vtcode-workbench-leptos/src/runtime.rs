@@ -366,4 +366,101 @@ mod tests {
         adapter.dispatch(UiAction::FocusTimeline);
         assert_eq!(adapter.snapshot_signal().get().panels.active_panel, "Timeline");
     }
+
+    #[test]
+    fn settings_default_is_closed() {
+        let adapter = LeptosAdapter::new();
+        let snap = adapter.snapshot_signal().get();
+        assert!(!snap.settings.is_open);
+        assert_eq!(snap.settings.theme, vtcode_workbench_ui_core::domain::state::Theme::System);
+        assert_eq!(snap.settings.font_size, 0); // u8 default, clamped on SetFontSize
+    }
+
+    #[test]
+    fn open_settings_sets_is_open() {
+        let mut adapter = LeptosAdapter::new();
+        assert!(!adapter.snapshot_signal().get().settings.is_open);
+
+        adapter.dispatch(UiAction::OpenSettings);
+        assert!(adapter.snapshot_signal().get().settings.is_open);
+    }
+
+    #[test]
+    fn close_settings_clears_is_open() {
+        let mut adapter = LeptosAdapter::new();
+
+        adapter.dispatch(UiAction::OpenSettings);
+        assert!(adapter.snapshot_signal().get().settings.is_open);
+
+        adapter.dispatch(UiAction::CloseSettings);
+        assert!(!adapter.snapshot_signal().get().settings.is_open);
+    }
+
+    #[test]
+    fn toggle_settings_flips_is_open() {
+        let mut adapter = LeptosAdapter::new();
+
+        adapter.dispatch(UiAction::ToggleSettings);
+        assert!(adapter.snapshot_signal().get().settings.is_open);
+
+        adapter.dispatch(UiAction::ToggleSettings);
+        assert!(!adapter.snapshot_signal().get().settings.is_open);
+    }
+
+    #[test]
+    fn set_theme_produces_apply_theme_effect() {
+        let mut adapter = LeptosAdapter::new();
+
+        let effects = adapter.dispatch(UiAction::SetTheme {
+            theme: vtcode_workbench_ui_core::domain::state::Theme::Dark,
+        });
+
+        assert!(effects.iter().any(|e| matches!(
+            e,
+            vtcode_workbench_ui_core::domain::effect::UiEffect::ApplyTheme { theme }
+            if *theme == vtcode_workbench_ui_core::domain::state::Theme::Dark
+        )));
+
+        let snap = adapter.snapshot_signal().get();
+        assert_eq!(snap.settings.theme, vtcode_workbench_ui_core::domain::state::Theme::Dark);
+    }
+
+    #[test]
+    fn set_font_size_clamps_to_valid_range() {
+        let mut adapter = LeptosAdapter::new();
+
+        // Too small — should clamp to 12
+        adapter.dispatch(UiAction::SetFontSize { size: 5 });
+        assert_eq!(adapter.snapshot_signal().get().settings.font_size, 12);
+
+        // Valid
+        adapter.dispatch(UiAction::SetFontSize { size: 16 });
+        assert_eq!(adapter.snapshot_signal().get().settings.font_size, 16);
+
+        // Too large — should clamp to 24
+        adapter.dispatch(UiAction::SetFontSize { size: 99 });
+        assert_eq!(adapter.snapshot_signal().get().settings.font_size, 24);
+    }
+
+    #[test]
+    fn set_provider_updates_settings() {
+        let mut adapter = LeptosAdapter::new();
+
+        adapter.dispatch(UiAction::SetProvider {
+            provider: "anthropic".to_string(),
+        });
+
+        assert_eq!(adapter.snapshot_signal().get().settings.provider, "anthropic");
+    }
+
+    #[test]
+    fn set_model_updates_settings() {
+        let mut adapter = LeptosAdapter::new();
+
+        adapter.dispatch(UiAction::SetModel {
+            model: "claude-sonnet-4-20250514".to_string(),
+        });
+
+        assert_eq!(adapter.snapshot_signal().get().settings.model, "claude-sonnet-4-20250514");
+    }
 }

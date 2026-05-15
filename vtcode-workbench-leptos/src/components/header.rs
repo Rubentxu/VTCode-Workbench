@@ -9,6 +9,7 @@ pub fn Header(
     snapshot: RwSignal<UiSnapshot>,
     #[prop(into)] on_toggle_sidebar: Callback<(), ()>,
     #[prop(into)] on_toggle_inspector: Callback<(), ()>,
+    #[prop(into)] on_open_settings: Callback<(), ()>,
 ) -> impl IntoView {
     view! {
         <header class="app-header">
@@ -46,6 +47,13 @@ pub fn Header(
                     on:click=move |_| on_toggle_inspector.run(())
                 >
                     "🔍"
+                </button>
+                <button
+                    class="panel-toggle"
+                    title="Settings"
+                    on:click=move |_| on_open_settings.run(())
+                >
+                    "⚙️"
                 </button>
             </div>
         </header>

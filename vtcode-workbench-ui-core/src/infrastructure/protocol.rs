@@ -193,6 +193,9 @@ pub fn translate_outgoing(effect: UiEffect) -> Option<OutgoingMessage> {
         UiEffect::ForkSession { .. } => None,
         UiEffect::LoadFileSuggestions { .. } => None,
         UiEffect::LoadSlashCommands => None,
+        // Visual effects — handled by the renderer directly
+        UiEffect::ApplyTheme { .. } => None,
+        UiEffect::ApplyFontSize { .. } => None,
     }
 }
 

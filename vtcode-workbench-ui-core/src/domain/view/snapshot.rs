@@ -10,6 +10,7 @@
 use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
+use crate::domain::state::Theme;
 
 /// Complete renderer-agnostic snapshot of the UI state.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -43,6 +44,9 @@ pub struct UiSnapshot {
 
     /// Status bar items.
     pub status_bar: StatusBarView,
+
+    /// Settings panel state.
+    pub settings: SettingsView,
 }
 
 impl Default for UiSnapshot {
@@ -58,6 +62,7 @@ impl Default for UiSnapshot {
             diffs: Vec::new(),
             panels: PanelView::default(),
             status_bar: StatusBarView::default(),
+            settings: SettingsView::default(),
         }
     }
 }
@@ -189,4 +194,23 @@ pub struct StatusBarItemView {
     pub label: String,
     pub value: String,
     pub tone: String,
+}
+
+/// Settings view — serializable snapshot of user preferences.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct SettingsView {
+    /// Whether the settings panel is open.
+    pub is_open: bool,
+
+    /// Current theme.
+    pub theme: Theme,
+
+    /// Font size in pixels.
+    pub font_size: u8,
+
+    /// LLM provider.
+    pub provider: String,
+
+    /// LLM model.
+    pub model: String,
 }

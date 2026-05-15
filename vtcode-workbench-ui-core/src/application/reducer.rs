@@ -25,18 +25,19 @@ use crate::domain::view::UiSnapshot;
 
 /// The complete UI state — aggregate root.
 #[derive(Debug, Clone)]
-pub struct UiState {
-    pub session: SessionUiState,
-    pub timeline: TimelineState,
-    pub composer: ComposerState,
-    pub command_palette: CommandPaletteState,
-    pub file_picker: FilePickerState,
-    pub approvals: crate::domain::state::ApprovalState,
-    pub tools: ToolState,
-    pub diffs: DiffState,
-    pub panels: PanelState,
-    pub status: StatusBarState,
-}
+ pub struct UiState {
+     pub session: SessionUiState,
+     pub timeline: TimelineState,
+     pub composer: ComposerState,
+     pub command_palette: CommandPaletteState,
+     pub file_picker: FilePickerState,
+     pub approvals: crate::domain::state::ApprovalState,
+     pub tools: ToolState,
+     pub diffs: DiffState,
+     pub panels: PanelState,
+     pub status: StatusBarState,
+     pub settings: crate::domain::state::SettingsState,
+ }
 
 impl Default for UiState {
     fn default() -> Self {
@@ -58,7 +59,8 @@ impl Default for UiState {
             diffs: DiffState::default(),
             panels: PanelState::default(),
             status: StatusBarState::default(),
-        }
+            settings: crate::domain::state::SettingsState::default(),
+         }
     }
 }
 
@@ -270,6 +272,14 @@ impl UiState {
                     .collect(),
                 message: self.status.message.clone(),
             },
+
+            settings: SettingsView {
+                is_open: self.settings.is_open,
+                theme: self.settings.theme.clone(),
+                font_size: self.settings.font_size,
+                provider: self.settings.provider.clone(),
+                model: self.settings.model.clone(),
+            },
         }
     }
 }
@@ -420,6 +430,46 @@ pub fn reduce(state: &mut UiState, action: UiAction) -> Vec<UiEffect> {
 
         UiAction::SetEditingMode { mode } => {
             state.session.editing_mode = mode;
+            Vec::new()
+        }
+
+        // ─── Settings ─────────────────────────────────────────────────────
+        UiAction::OpenSettings => {
+            state.settings.open();
+            Vec::new()
+        }
+
+        UiAction::CloseSettings => {
+            state.settings.close();
+            Vec::new()
+        }
+
+        UiAction::ToggleSettings => {
+            state.settings.toggle();
+            Vec::new()
+        }
+
+        UiAction::SetTheme { theme } => {
+            state.settings.set_theme(theme);
+            vec![crate::domain::effect::UiEffect::ApplyTheme {
+                theme: state.settings.theme.clone(),
+            }]
+        }
+
+        UiAction::SetFontSize { size } => {
+            state.settings.set_font_size(size);
+            vec![crate::domain::effect::UiEffect::ApplyFontSize {
+                size: state.settings.font_size,
+            }]
+        }
+
+        UiAction::SetProvider { provider } => {
+            state.settings.set_provider(provider);
+            Vec::new()
+        }
+
+        UiAction::SetModel { model } => {
+            state.settings.set_model(model);
             Vec::new()
         }
     }

@@ -13,6 +13,7 @@ use std::path::PathBuf;
 use serde::{Deserialize, Serialize};
 
 use super::types::{SessionId, ToolCallId};
+use crate::domain::state::Theme;
 
 /// A side-effect that the domain requests the infrastructure to perform.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -43,4 +44,10 @@ pub enum UiEffect {
 
     /// Load slash command definitions from the runtime.
     LoadSlashCommands,
+
+    /// Apply a theme to the renderer.
+    ApplyTheme { theme: Theme },
+
+    /// Apply a font size to the renderer.
+    ApplyFontSize { size: u8 },
 }

@@ -83,4 +83,26 @@ pub enum UiAction {
 
     /// Set the editing mode explicitly.
     SetEditingMode { mode: EditingMode },
+
+    // ─── Settings ─────────────────────────────────────────────────────────
+    /// Open the settings panel.
+    OpenSettings,
+
+    /// Close the settings panel.
+    CloseSettings,
+
+    /// Toggle settings panel open/closed.
+    ToggleSettings,
+
+    /// Update the active theme.
+    SetTheme { theme: crate::domain::state::Theme },
+
+    /// Update the font size.
+    SetFontSize { size: u8 },
+
+    /// Update the LLM provider.
+    SetProvider { provider: String },
+
+    /// Update the LLM model.
+    SetModel { model: String },
 }

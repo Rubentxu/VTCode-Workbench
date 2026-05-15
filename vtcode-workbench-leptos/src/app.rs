@@ -23,6 +23,7 @@ use crate::components::command_palette::CommandPalette;
 use crate::components::composer::Composer;
 use crate::components::file_picker::FilePicker;
 use crate::components::header::Header;
+use crate::components::settings_panel::SettingsPanel;
 use crate::components::sidebar::Sidebar;
 use crate::components::status_bar::StatusBar;
 use crate::components::timeline::Timeline;
@@ -91,6 +92,10 @@ pub fn App() -> impl IntoView {
                 ev.prevent_default();
                 set_inspector.update(|v| *v = !*v);
             }
+            (true, ",") => {
+                ev.prevent_default();
+                on_action.run(vtcode_workbench_ui_core::UiAction::ToggleSettings);
+            }
             _ => {}
         }
     };
@@ -114,6 +119,7 @@ pub fn App() -> impl IntoView {
                 snapshot=snapshot
                 on_toggle_sidebar=Callback::new(move |()| set_sidebar.update(|v| *v = !*v))
                 on_toggle_inspector=Callback::new(move |()| set_inspector.update(|v| *v = !*v))
+                on_open_settings=Callback::new(move |()| on_action.run(vtcode_workbench_ui_core::UiAction::ToggleSettings))
             />
             <ApprovalQueue snapshot=snapshot on_action=on_action />
             <div class="app-body">
@@ -142,6 +148,7 @@ pub fn App() -> impl IntoView {
             <StatusBar snapshot=snapshot />
             <CommandPalette snapshot=snapshot on_action=on_action />
             <FilePicker snapshot=snapshot on_action=on_action />
+            <SettingsPanel snapshot=snapshot on_action=on_action />
         </div>
     }
 }
