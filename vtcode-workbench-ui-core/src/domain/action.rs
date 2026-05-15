@@ -64,6 +64,15 @@ pub enum UiAction {
     /// Fork the current session into a new branch.
     ForkSession { id: SessionId },
 
+    /// Save the current session to the sessions list.
+    SaveSession { name: String },
+
+    /// Load a saved session (produces ResumeSession effect).
+    LoadSession { id: SessionId },
+
+    /// Fork the current session (produces ForkSession effect).
+    ForkCurrentSession,
+
     // ─── Navigation ─────────────────────────────────────────────────────
     /// Scroll the timeline by delta lines.
     ScrollTimeline { delta: i32 },

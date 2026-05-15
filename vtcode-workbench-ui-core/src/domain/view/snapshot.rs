@@ -47,6 +47,9 @@ pub struct UiSnapshot {
 
     /// Settings panel state.
     pub settings: SettingsView,
+
+    /// Saved sessions for resume/fork.
+    pub sessions: SessionsView,
 }
 
 impl Default for UiSnapshot {
@@ -63,6 +66,7 @@ impl Default for UiSnapshot {
             panels: PanelView::default(),
             status_bar: StatusBarView::default(),
             settings: SettingsView::default(),
+            sessions: SessionsView::default(),
         }
     }
 }
@@ -213,4 +217,28 @@ pub struct SettingsView {
 
     /// LLM model.
     pub model: String,
+}
+
+/// Sessions view — list of saved sessions for resume/fork.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct SessionsView {
+    /// All saved sessions.
+    pub sessions: Vec<SessionSummaryView>,
+
+    /// Currently active session ID.
+    pub current_id: Option<String>,
+}
+
+/// A single saved session summary for the UI.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SessionSummaryView {
+    pub id: String,
+    pub name: String,
+    pub forked_from: Option<String>,
+    pub created_at: String,
+    pub last_active_at: String,
+    pub provider: String,
+    pub model: String,
+    pub workspace_name: String,
+    pub message_count: usize,
 }

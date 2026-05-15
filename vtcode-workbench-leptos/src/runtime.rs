@@ -463,4 +463,70 @@ mod tests {
 
         assert_eq!(adapter.snapshot_signal().get().settings.model, "claude-sonnet-4-20250514");
     }
+
+    #[test]
+    fn save_session_adds_to_sessions_list() {
+        let mut adapter = LeptosAdapter::new();
+
+        // Initially no sessions
+        assert!(adapter.snapshot_signal().get().sessions.sessions.is_empty());
+
+        adapter.dispatch(UiAction::SaveSession {
+            name: "My Session".to_string(),
+        });
+
+        let sessions = adapter.snapshot_signal().get().sessions.sessions;
+        assert_eq!(sessions.len(), 1);
+        assert_eq!(sessions[0].name, "My Session");
+    }
+
+    #[test]
+    fn load_session_produces_resume_effect() {
+        let mut adapter = LeptosAdapter::new();
+
+        adapter.dispatch(UiAction::SaveSession {
+            name: "Test Session".to_string(),
+        });
+
+        let session_id = adapter.snapshot_signal().get().sessions.sessions[0].id.clone();
+
+        let effects = adapter.dispatch(UiAction::LoadSession {
+            id: vtcode_workbench_ui_core::domain::types::SessionId::from_string(session_id.clone()),
+        });
+
+        assert!(effects.iter().any(|e| matches!(
+            e,
+            vtcode_workbench_ui_core::domain::effect::UiEffect::ResumeSession { id }
+            if id.to_string() == session_id
+        )));
+    }
+
+    #[test]
+    fn fork_current_session_produces_fork_effect() {
+        let mut adapter = LeptosAdapter::new();
+
+        let effects = adapter.dispatch(UiAction::ForkCurrentSession);
+
+        // Should produce a ForkSession effect
+        assert!(effects.iter().any(|e| matches!(
+            e,
+            vtcode_workbench_ui_core::domain::effect::UiEffect::ForkSession { .. }
+        )));
+
+        // Session ID should be updated
+        let new_id = adapter.snapshot_signal().get().sessions.current_id;
+        assert!(new_id.is_some());
+    }
+
+    #[test]
+    fn multiple_save_sessions_accumulates() {
+        let mut adapter = LeptosAdapter::new();
+
+        adapter.dispatch(UiAction::SaveSession { name: "Session 1".to_string() });
+        adapter.dispatch(UiAction::SaveSession { name: "Session 2".to_string() });
+        adapter.dispatch(UiAction::SaveSession { name: "Session 3".to_string() });
+
+        let sessions = adapter.snapshot_signal().get().sessions.sessions;
+        assert_eq!(sessions.len(), 3);
+    }
 }

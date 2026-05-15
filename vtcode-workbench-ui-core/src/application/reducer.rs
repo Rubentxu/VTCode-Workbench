@@ -18,7 +18,8 @@ use crate::domain::action::UiAction;
 use crate::domain::effect::UiEffect;
 use crate::domain::state::{
     ApprovalRequest, ComposerState, CommandPaletteState, DiffState, FilePickerState,
-    PanelState, SessionUiState, StatusBarState, TimelineState, ToolState,
+    PanelState, SessionSummary, SessionsState, SessionUiState, StatusBarState,
+    TimelineState, ToolState,
 };
 use crate::domain::types::ActivePanel;
 use crate::domain::view::UiSnapshot;
@@ -37,6 +38,7 @@ use crate::domain::view::UiSnapshot;
      pub panels: PanelState,
      pub status: StatusBarState,
      pub settings: crate::domain::state::SettingsState,
+     pub sessions: crate::domain::state::SessionsState,
  }
 
 impl Default for UiState {
@@ -60,6 +62,7 @@ impl Default for UiState {
             panels: PanelState::default(),
             status: StatusBarState::default(),
             settings: crate::domain::state::SettingsState::default(),
+            sessions: crate::domain::state::SessionsState::default(),
          }
     }
 }
@@ -280,6 +283,26 @@ impl UiState {
                 provider: self.settings.provider.clone(),
                 model: self.settings.model.clone(),
             },
+
+            sessions: SessionsView {
+                sessions: self
+                    .sessions
+                    .sessions
+                    .iter()
+                    .map(|s| SessionSummaryView {
+                        id: s.id.to_string(),
+                        name: s.name.clone(),
+                        forked_from: s.forked_from.as_ref().map(|id| id.to_string()),
+                        created_at: s.created_at.to_rfc3339(),
+                        last_active_at: s.last_active_at.to_rfc3339(),
+                        provider: s.provider.clone(),
+                        model: s.model.clone(),
+                        workspace_name: s.workspace_name.clone(),
+                        message_count: s.message_count,
+                    })
+                    .collect(),
+                current_id: self.sessions.current_id.as_ref().map(|id| id.to_string()),
+            },
         }
     }
 }
@@ -394,6 +417,37 @@ pub fn reduce(state: &mut UiState, action: UiAction) -> Vec<UiEffect> {
 
         UiAction::ForkSession { id } => {
             vec![UiEffect::ForkSession { id }]
+        }
+
+        UiAction::SaveSession { name } => {
+            use chrono::Utc;
+            let id = state.session.id.clone().unwrap_or_else(|| crate::domain::types::SessionId::new());
+            let summary = SessionSummary {
+                id: id.clone(),
+                name,
+                forked_from: None,
+                created_at: Utc::now(),
+                last_active_at: Utc::now(),
+                provider: state.session.provider.clone(),
+                model: state.session.model.clone(),
+                workspace_name: state.session.workspace_name.clone(),
+                message_count: state.timeline.items.len(),
+            };
+            state.sessions.add(summary);
+            state.sessions.current_id = Some(id);
+            Vec::new()
+        }
+
+        UiAction::LoadSession { id } => {
+            state.sessions.current_id = Some(id.clone());
+            vec![UiEffect::ResumeSession { id }]
+        }
+
+        UiAction::ForkCurrentSession => {
+            let new_id = crate::domain::types::SessionId::new();
+            state.session.id = Some(new_id.clone());
+            state.sessions.current_id = Some(new_id.clone());
+            vec![UiEffect::ForkSession { id: new_id }]
         }
 
         // ─── Navigation ─────────────────────────────────────────────────
