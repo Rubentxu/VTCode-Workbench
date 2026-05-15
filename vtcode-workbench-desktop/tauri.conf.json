@@ -1,0 +1,29 @@
+{
+  "$schema": "https://raw.githubusercontent.com/tauri-apps/tauri/dev/crates/tauri-cli/schema.json",
+  "productName": "VTCode Workbench",
+  "version": "0.1.0",
+  "identifier": "com.vtcode.workbench",
+  "build": {
+    "frontendDist": "../vtcode-workbench-leptos/dist",
+    "devUrl": "http://localhost:8080",
+    "beforeDevCommand": "trunk serve --config vtcode-workbench-leptos/Trunk.toml",
+    "beforeBuildCommand": "trunk build --config vtcode-workbench-leptos/Trunk.toml"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "title": "VTCode Workbench",
+        "width": 1280,
+        "height": 800,
+        "resizable": true,
+        "fullscreen": false,
+        "minWidth": 800,
+        "minHeight": 600
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; connect-src 'self' ws://localhost:*; style-src 'self' 'unsafe-inline'"
+    }
+  }
+}
