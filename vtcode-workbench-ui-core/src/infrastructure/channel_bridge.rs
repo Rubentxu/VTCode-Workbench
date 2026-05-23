@@ -21,17 +21,16 @@
 //! Reducer (pure)
 //! ```
 
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use async_trait::async_trait;
 use tokio::sync::mpsc;
 
 use crate::application::bridge::{RuntimeBridge, RuntimeEventStream};
 use crate::domain::effect::UiEffect;
-use crate::domain::event::RuntimeEvent;
 
-use super::protocol::{translate_incoming, translate_outgoing, IncomingMessage, OutgoingMessage};
+use super::protocol::{IncomingMessage, OutgoingMessage, translate_incoming, translate_outgoing};
 
 /// Channel-based bridge for communicating with a runtime via mpsc channels.
 ///
@@ -59,23 +58,15 @@ impl ChannelBridge {
         let (incoming_tx, _incoming_rx) = mpsc::channel::<IncomingMessage>(256);
         let alive = Arc::new(AtomicBool::new(true));
 
-        let bridge = Self {
-            outgoing_tx,
-            alive,
-        };
+        let bridge = Self { outgoing_tx, alive };
 
         (bridge, incoming_tx)
     }
 
     /// Create a bridge from existing channels (for testing).
-    pub fn from_channels(
-        outgoing_tx: mpsc::Sender<OutgoingMessage>,
-    ) -> Self {
+    pub fn from_channels(outgoing_tx: mpsc::Sender<OutgoingMessage>) -> Self {
         let alive = Arc::new(AtomicBool::new(true));
-        Self {
-            outgoing_tx,
-            alive,
-        }
+        Self { outgoing_tx, alive }
     }
 
     /// Mark the runtime as dead.
@@ -87,10 +78,7 @@ impl ChannelBridge {
     ///
     /// Translates each `IncomingMessage` to a `RuntimeEvent`, filtering
     /// out messages that have no domain mapping (renderer-specific).
-    pub fn subscribe_from_rx(
-        &self,
-        mut rx: mpsc::Receiver<IncomingMessage>,
-    ) -> RuntimeEventStream {
+    pub fn subscribe_from_rx(&self, mut rx: mpsc::Receiver<IncomingMessage>) -> RuntimeEventStream {
         Box::pin(async_stream::stream! {
             while let Some(msg) = rx.recv().await {
                 if let Some(event) = translate_incoming(msg) {
@@ -130,8 +118,8 @@ impl RuntimeBridge for ChannelBridge {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::application::reducer::{UiState, reduce};
     use crate::domain::action::UiAction;
-    use crate::application::reducer::{reduce, UiState};
 
     #[tokio::test]
     async fn submit_message_flows_through_bridge() {
@@ -188,9 +176,12 @@ mod tests {
         let bridge = ChannelBridge::from_channels(outgoing_tx);
 
         let mut state = UiState::default();
-        let effects = reduce(&mut state, UiAction::SubmitMessage {
-            text: "Fix the bug".to_string(),
-        });
+        let effects = reduce(
+            &mut state,
+            UiAction::SubmitMessage {
+                text: "Fix the bug".to_string(),
+            },
+        );
 
         bridge.execute_effects(effects).await.unwrap();
 

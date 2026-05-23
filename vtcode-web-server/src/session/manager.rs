@@ -97,6 +97,7 @@ impl SessionManager {
             resume: req.resume.clone(),
             inline_command_rx,
             inline_event_tx: inline_event_tx.clone(),
+            outbound_tx: outbound_tx.clone(),
         };
 
         // Launch the runtime task

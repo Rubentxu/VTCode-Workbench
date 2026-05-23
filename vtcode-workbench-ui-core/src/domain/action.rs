@@ -126,7 +126,11 @@ pub enum UiAction {
     ToggleMcpPanel,
 
     /// Enable or disable a specific MCP tool.
-    SetMcpToolEnabled { server: String, tool: String, enabled: bool },
+    SetMcpToolEnabled {
+        server: String,
+        tool: String,
+        enabled: bool,
+    },
 
     /// Connect to an MCP server.
     ConnectMcpServer { name: String },
@@ -148,14 +152,28 @@ pub enum UiAction {
     LeaveCollabSession,
 
     /// Update the local user's cursor position.
-    UpdateCursorPosition { file: String, line: u32, column: u32 },
+    UpdateCursorPosition {
+        file: String,
+        line: u32,
+        column: u32,
+    },
 
     /// A remote user joined the session.
-    CollabUserJoined { id: String, name: String, avatar: String, color: String },
+    CollabUserJoined {
+        id: String,
+        name: String,
+        avatar: String,
+        color: String,
+    },
 
     /// A remote user left the session.
     CollabUserLeft { id: String },
 
     /// A remote user's cursor moved.
-    CollabCursorMoved { user_id: String, file: String, line: u32, column: u32 },
+    CollabCursorMoved {
+        user_id: String,
+        file: String,
+        line: u32,
+        column: u32,
+    },
 }

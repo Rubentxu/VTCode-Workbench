@@ -10,6 +10,7 @@ vtcode-core = { path = "../vtcode-core", version = "0.105.11", default-features 
 vtcode-commons = { path = "../vtcode-commons", version = "0.105.11", default-features = false }
 vtcode-config = { path = "../vtcode-config", version = "0.105.11" }
 vtcode-theme = { path = "../vtcode-theme", version = "0.105.11" }
+vtcode-workbench-ui-core = { workspace = true, features = ["tokio"] }
 tokio = { workspace = true }
 anyhow = { workspace = true }
 tracing = { workspace = true }

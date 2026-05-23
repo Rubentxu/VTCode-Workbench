@@ -13,7 +13,6 @@ pub use snapshot::{
     ApprovalView, CollabUserStatusView, CollabUserView, CollabView, CommandPaletteView,
     CommandSuggestionView, ComposerView, CursorPositionView, DiffHunkView, DiffLineView,
     FileDiffView, FilePickerView, FileSuggestionView, McpServerStatusView, McpServerView,
-    McpToolView, McpView, PanelView, SessionSummaryView, SessionView, SessionsView,
-    SettingsView, StatusBarItemView, StatusBarView, TimelineItemView, TimelineItemType,
-    ToolRunView, UiSnapshot,
+    McpToolView, McpView, PanelView, SessionSummaryView, SessionView, SessionsView, SettingsView,
+    StatusBarItemView, StatusBarView, TimelineItemType, TimelineItemView, ToolRunView, UiSnapshot,
 };

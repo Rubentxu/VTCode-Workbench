@@ -1,7 +1,6 @@
 //! Timeline aggregate — ordered sequence of conversation items.
 //!
 /// The timeline is the main "chat history" of the session.
-
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 

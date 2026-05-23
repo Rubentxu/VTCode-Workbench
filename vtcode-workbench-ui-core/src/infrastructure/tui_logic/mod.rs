@@ -14,5 +14,5 @@ pub mod trust;
 pub use input::{ContentPart, InputHistoryEntry, InputManager};
 pub use list_nav::ListNavigator;
 pub use scroll::ScrollManager;
-pub use slash_palette::{command_prefix, command_range, SlashCommandRange};
+pub use slash_palette::{SlashCommandRange, command_prefix, command_range};
 pub use trust::{TrustManager, TrustMode, TrustSetting};

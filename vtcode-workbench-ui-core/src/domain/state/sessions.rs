@@ -1,7 +1,7 @@
 //! Sessions state — saved sessions list for resume/fork.
 
-use serde::{Deserialize, Serialize};
 use chrono::{DateTime, Utc};
+use serde::{Deserialize, Serialize};
 
 use super::super::types::SessionId;
 

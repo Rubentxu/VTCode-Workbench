@@ -40,7 +40,10 @@ pub enum UiEffect {
     ForkSession { id: SessionId },
 
     /// Load file suggestions matching a query for the file picker.
-    LoadFileSuggestions { query: String, workspace_root: PathBuf },
+    LoadFileSuggestions {
+        query: String,
+        workspace_root: PathBuf,
+    },
 
     /// Load slash command definitions from the runtime.
     LoadSlashCommands,
@@ -59,7 +62,11 @@ pub enum UiEffect {
     DisconnectMcpServer { name: String },
 
     /// Enable or disable an MCP tool.
-    SetMcpToolEnabled { server: String, tool: String, enabled: bool },
+    SetMcpToolEnabled {
+        server: String,
+        tool: String,
+        enabled: bool,
+    },
 
     // ─── Collaboration ───────────────────────────────────────────────────────
     /// Join a collaboration session.
@@ -69,5 +76,9 @@ pub enum UiEffect {
     LeaveCollabSession,
 
     /// Broadcast cursor position to collaborators.
-    BroadcastCursor { file: String, line: u32, column: u32 },
+    BroadcastCursor {
+        file: String,
+        line: u32,
+        column: u32,
+    },
 }

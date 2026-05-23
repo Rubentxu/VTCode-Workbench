@@ -74,10 +74,12 @@ VTCode runtime).
 4. **Toda feature visible vive primero en `vtcode-workbench-ui-core`.** Acciones,
    estado, efectos, snapshots. Luego cada renderer la pinta a su manera.
 5. **La línea roja es Ratatui/Crossterm.** Si un módulo importa `ratatui::*` o
-   `crossterm::*` directa o transitivamente, es TUI-RENDER-ONLY.
-6. **El protocolo InlineCommand/InlineEvent NO se mueve a vtcode-commons.** Usa
-   `AppearanceConfig` (TUI) y canales `tokio::sync::mpsc`. Se traduce vía
-   `RuntimeBridgeTui` (bridge pattern).
+   `crossterm::*` directa o transitivamente, es TUI-RENDER-ONLY, salvo los
+   tipos protocolarios `Inline*` consumidos a través del adapter del host.
+6. **El protocolo InlineCommand/InlineEvent NO se mueve a vtcode-commons.** Se
+   conserva donde está y se consume vía adapters. `vtcode-web-server` puede
+   depender del subset protocolario de `vtcode-tui`; los renderers web/desktop
+   no.
 7. **Fork-in-workspace, no git dependency.** Los crates del workbench comparten
    workspace con el original para compilación rápida y acceso a tipos internos.
 8. **Renderer-agnostic primero.** `vtcode-workbench-ui-core` no depende de
@@ -97,6 +99,63 @@ VTCode runtime).
 - `ChangeType` (Added, Modified, Deleted, Renamed) está unificado — `ChangeTypeValue` fue eliminado.
 - Los identificadores son newtypes: `ToolCallId(String)`, `SessionId(String)`, `SuggestionId(String)`.
 - `UiSnapshot` no contiene tipos TUI — es renderer-agnostic.
+
+### Invariantes host/runtime
+
+- El runtime de VTCode se reutiliza como librería embebida; **no** se ejecuta
+  como subproceso para web/desktop.
+- Existen varios hosts válidos y coexistentes: `vtcode` (CLI/TUI),
+  `vtcode-web-server` (web) y futuros hosts desktop.
+- El seam host↔runtime actual es `InlineSession` + `InlineHandle` +
+  `InlineCommand` + `InlineEvent`.
+- `vtcode-web-server` es host, no renderer. Puede importar el seam
+  protocolario de `vtcode-tui`, pero nunca el runner/render loop terminal.
+- `vtcode-workbench-leptos` y `vtcode-workbench-desktop` son renderers; no
+  pueden depender de `vtcode-tui`.
+
+### vtcode-tui protocol-safe subset
+
+> **Regla**: el host web puede depender de un subset explícito de `vtcode-tui`
+> solo para montar el runtime sobre el seam existente. Ese permiso no se
+> extiende al renderer web ni al renderer desktop.
+
+#### ALLOWED — solo para `vtcode-web-server`
+
+- `vtcode_tui::app::InlineCommand`
+- `vtcode_tui::app::InlineEvent`
+- `vtcode_tui::app::InlineHandle`
+- `vtcode_tui::app::InlineSession`
+- Tipos auxiliares estrictamente requeridos por el seam `Inline*` cuando el
+  runtime los emita o consuma (`InlineMessageKind`, `InlineSegment`,
+  `InlineTextStyle`, `InlineLinkRange`, `InlineHeaderContext`, `InlineTheme`,
+  `InlineListItem`, `InlineListSearchConfig`, `InlineListSelection`,
+  `SecurePromptConfig`, `SlashCommandItem`).
+
+#### FORBIDDEN — para `vtcode-web-server`, `vtcode-workbench-leptos` y desktop
+
+- `run_tui`
+- `spawn_session_with_options`
+- `spawn_session_with_host`
+- `core_tui::runner::*`
+- `core_tui::widgets::*`
+- `ratatui::*`
+- `crossterm::*`
+- raw mode, alternate screen y cleanup de terminal
+- `AppSession` y cualquier event loop/render loop de terminal
+
+#### NEEDS-WRAPPER — no usar directo sin justificar
+
+- `SessionOptions`
+- tipos de overlays/transients
+- palette/file-picker configs procedentes de `vtcode-tui`
+- `AppearanceConfig` y cualquier config con semántica de terminal
+
+#### Estado validado
+
+- `vtcode-web-server` hoy no importa `vtcode_tui`.
+- `vtcode-workbench-leptos` hoy no importa `vtcode_tui`.
+- Cualquier nueva importación de `vtcode_tui` fuera de `vtcode-web-server`
+  requiere justificación explícita y revisión arquitectónica.
 
 ### Línea roja — Clasificación de vtcode-tui
 
@@ -153,8 +212,8 @@ VTCode runtime).
 | `core_tui/app/session/layout.rs` | Layout con ratatui::layout |
 | `core_tui/app/session/transient.rs` | Depende de AppSession |
 | `core_tui/app/session/events.rs` | ratatui::crossterm::event::KeyModifiers |
-| `core_tui/types/protocol.rs` | InlineCommand/InlineEvent con AppearanceConfig y mpsc |
-| `core_tui/app/types/protocol.rs` | App-layer protocol |
+| `core_tui/types/protocol.rs` | Protocol-safe solo para hosts vía adapter; no para renderers |
+| `core_tui/app/types/protocol.rs` | Protocol-safe solo para hosts vía adapter; no para renderers |
 | `core_tui/session/message_renderer.rs` | ratatui::text::Span |
 | `core_tui/session/message.rs` | ratatui::text::Line |
 | `core_tui/session/vim/` (todos) | Vim keybindings + vtcode_vim |
@@ -194,6 +253,8 @@ InlineCommand/InlineEvent y UiAction/UiEffect/RuntimeEvent. Razones:
 - `InlineCommand::SetAppearance` usa `AppearanceConfig` (TUI-specific)
 - `InlineHandle` tiene 40+ métodos sobre canales `tokio::sync::mpsc`
 - Mover rompería upstream sin beneficio
+- El host web puede reutilizarlo como seam estable, pero debe encapsularlo en
+  un adapter y no filtrar `Inline*` hacia `ui-core` ni hacia Leptos.
 
 #### Crate dependencies — reglas estrictas
 
@@ -205,7 +266,7 @@ vtcode-tui                 ← importa vtcode-core, vtcode-commons, vtcode-theme
 vtcode-workbench-ui-core   ← importa vtcode-commons, vtcode-theme (NO vtcode-core, NO vtcode-tui)
 vtcode-workbench-leptos    ← importa vtcode-workbench-ui-core, vtcode-commons, vtcode-theme
 vtcode-workbench-desktop   ← importa vtcode-workbench-ui-core, vtcode-commons, vtcode-theme
-vtcode-web-server          ← importa vtcode-workbench-ui-core, vtcode-core, vtcode-commons, vtcode-theme
+vtcode-web-server          ← importa vtcode-workbench-ui-core, vtcode-core, vtcode-commons, vtcode-theme, subset protocolario de vtcode-tui
 ```
 ## Command Output
 

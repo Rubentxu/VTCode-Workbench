@@ -66,7 +66,9 @@ pub enum IncomingMessage {
     InputEnabled { enabled: bool },
 
     /// Files were changed by the agent.
-    FilesChanged { paths: Vec<(std::path::PathBuf, ChangeType)> },
+    FilesChanged {
+        paths: Vec<(std::path::PathBuf, ChangeType)>,
+    },
 }
 
 /// Translate an incoming protocol message to a RuntimeEvent.
@@ -81,7 +83,9 @@ pub fn translate_incoming(msg: IncomingMessage) -> Option<RuntimeEvent> {
         IncomingMessage::ToolOutput { content, .. } => {
             // Tool output is treated as assistant delta for now.
             // When we have tool call tracking, this becomes ToolCallOutput.
-            Some(RuntimeEvent::AssistantDelta { content: format!("{}\n", content) })
+            Some(RuntimeEvent::AssistantDelta {
+                content: format!("{}\n", content),
+            })
         }
         IncomingMessage::ToolCallRequested {
             id,
@@ -105,24 +109,16 @@ pub fn translate_incoming(msg: IncomingMessage) -> Option<RuntimeEvent> {
                 })
             }
         }
-        IncomingMessage::ToolCallComplete { id, status } => {
-            Some(RuntimeEvent::ToolCallComplete {
-                id: ToolCallId::from_string(id),
-                status,
-            })
-        }
-        IncomingMessage::Error { message } => {
-            Some(RuntimeEvent::Error { message })
-        }
-        IncomingMessage::Info { message } => {
-            Some(RuntimeEvent::StatusUpdate { message })
-        }
+        IncomingMessage::ToolCallComplete { id, status } => Some(RuntimeEvent::ToolCallComplete {
+            id: ToolCallId::from_string(id),
+            status,
+        }),
+        IncomingMessage::Error { message } => Some(RuntimeEvent::Error { message }),
+        IncomingMessage::Info { message } => Some(RuntimeEvent::StatusUpdate { message }),
         IncomingMessage::EditingModeChanged { mode } => {
             Some(RuntimeEvent::EditingModeChanged { mode })
         }
-        IncomingMessage::ReasoningStage { stage } => {
-            Some(RuntimeEvent::ReasoningStage { stage })
-        }
+        IncomingMessage::ReasoningStage { stage } => Some(RuntimeEvent::ReasoningStage { stage }),
         IncomingMessage::SessionMetadata {
             provider,
             model,
@@ -141,10 +137,7 @@ pub fn translate_incoming(msg: IncomingMessage) -> Option<RuntimeEvent> {
         IncomingMessage::FilesChanged { paths } => Some(RuntimeEvent::FilesChanged {
             changes: paths
                 .into_iter()
-                .map(|(path, change_type)| crate::domain::event::FileChange {
-                    path,
-                    change_type,
-                })
+                .map(|(path, change_type)| crate::domain::event::FileChange { path, change_type })
                 .collect(),
         }),
     }
@@ -177,16 +170,10 @@ pub enum OutgoingMessage {
 /// contacting the runtime (e.g., file suggestions, slash commands).
 pub fn translate_outgoing(effect: UiEffect) -> Option<OutgoingMessage> {
     match effect {
-        UiEffect::SendMessageToAgent { text } => {
-            Some(OutgoingMessage::Submit { text })
-        }
+        UiEffect::SendMessageToAgent { text } => Some(OutgoingMessage::Submit { text }),
         UiEffect::CancelRun => Some(OutgoingMessage::Cancel),
-        UiEffect::ApproveToolCall { id } => {
-            Some(OutgoingMessage::Approve { id: id.to_string() })
-        }
-        UiEffect::RejectToolCall { id } => {
-            Some(OutgoingMessage::Reject { id: id.to_string() })
-        }
+        UiEffect::ApproveToolCall { id } => Some(OutgoingMessage::Approve { id: id.to_string() }),
+        UiEffect::RejectToolCall { id } => Some(OutgoingMessage::Reject { id: id.to_string() }),
         // These effects are handled locally — no runtime message needed
         UiEffect::CompactContext => None,
         UiEffect::ResumeSession { .. } => None,
@@ -303,9 +290,7 @@ mod tests {
         };
         let event = translate_incoming(msg).unwrap();
         match event {
-            RuntimeEvent::ToolCallRequested {
-                id, tool_name, ..
-            } => {
+            RuntimeEvent::ToolCallRequested { id, tool_name, .. } => {
                 assert_eq!(id.as_str(), "tc-2");
                 assert_eq!(tool_name, "read_file");
             }

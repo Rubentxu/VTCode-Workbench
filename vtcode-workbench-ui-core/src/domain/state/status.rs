@@ -24,7 +24,12 @@ pub struct StatusItem {
 
 impl StatusBarState {
     /// Update or add a status item by label.
-    pub fn set_item(&mut self, label: impl Into<String>, value: impl Into<String>, tone: StatusTone) {
+    pub fn set_item(
+        &mut self,
+        label: impl Into<String>,
+        value: impl Into<String>,
+        tone: StatusTone,
+    ) {
         let label = label.into();
         if let Some(item) = self.items.iter_mut().find(|i| i.label == label) {
             item.value = value.into();

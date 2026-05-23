@@ -9635,6 +9635,7 @@ dependencies = [
  "vtcode-config",
  "vtcode-core",
  "vtcode-theme",
+ "vtcode-workbench-ui-core",
 ]
 
 [[package]]

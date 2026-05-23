@@ -9,8 +9,8 @@
 
 use std::path::PathBuf;
 
-use serde::{Deserialize, Serialize};
 use crate::domain::state::Theme;
+use serde::{Deserialize, Serialize};
 
 /// Complete renderer-agnostic snapshot of the UI state.
 #[derive(Debug, Clone, Serialize, Deserialize)]

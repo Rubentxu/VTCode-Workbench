@@ -41,8 +41,8 @@ pub use domain::{
     effect::UiEffect,
     event::RuntimeEvent,
     types::{
-        ActivePanel, ChangeType, ColorValue, CommandType, DiffLineType, EditingMode,
-        SessionId, StatusTone, SuggestionId, ToolCallId, ToolCallStatus,
+        ActivePanel, ChangeType, ColorValue, CommandType, DiffLineType, EditingMode, SessionId,
+        StatusTone, SuggestionId, ToolCallId, ToolCallStatus,
     },
 };
 
@@ -58,12 +58,12 @@ pub use domain::state::{
 pub use domain::view::UiSnapshot;
 
 // Application
-pub use application::{
-    bridge::{RuntimeBridge, RuntimeEventStream},
-    reducer::{apply_runtime_event, reduce, UiState},
-};
 #[cfg(feature = "tokio")]
 pub use application::runtime::UiRuntimeHandle;
+pub use application::{
+    bridge::{RuntimeBridge, RuntimeEventStream},
+    reducer::{UiState, apply_runtime_event, reduce},
+};
 
 // Infrastructure
 #[cfg(feature = "tokio")]

@@ -76,9 +76,7 @@ pub enum RuntimeEvent {
 
     // ─── File changes ───────────────────────────────────────────────────
     /// One or more files were modified by the agent.
-    FilesChanged {
-        changes: Vec<FileChange>,
-    },
+    FilesChanged { changes: Vec<FileChange> },
 
     // ─── Status ─────────────────────────────────────────────────────────
     /// Status update for the status bar.

@@ -16,8 +16,7 @@ use crate::domain::effect::UiEffect;
 use crate::domain::event::RuntimeEvent;
 
 /// Type alias for the event stream returned by the bridge.
-pub type RuntimeEventStream =
-    Pin<Box<dyn Stream<Item = RuntimeEvent> + Send + 'static>>;
+pub type RuntimeEventStream = Pin<Box<dyn Stream<Item = RuntimeEvent> + Send + 'static>>;
 
 /// Port for communicating with the VTCode agent runtime.
 ///

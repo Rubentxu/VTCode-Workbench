@@ -1,7 +1,6 @@
 //! Session aggregate root — the identity of the user's current interaction.
 //!
 /// Holds session metadata (provider, model, workspace) and identity.
-
 use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};

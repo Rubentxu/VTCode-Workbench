@@ -10,10 +10,10 @@
 
 use std::sync::Arc;
 
-use tokio::sync::{broadcast, RwLock};
+use tokio::sync::{RwLock, broadcast};
 
 use crate::application::bridge::RuntimeBridge;
-use crate::application::reducer::{apply_runtime_event, reduce, UiState};
+use crate::application::reducer::{UiState, apply_runtime_event, reduce};
 use crate::domain::action::UiAction;
 use crate::domain::event::RuntimeEvent;
 use crate::domain::view::UiSnapshot;

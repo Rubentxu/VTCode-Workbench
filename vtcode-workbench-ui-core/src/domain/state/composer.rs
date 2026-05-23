@@ -1,7 +1,6 @@
 //! Composer aggregate — the user's input area.
 //!
 /// Manages text buffer, cursor position, and mentions.
-
 use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};

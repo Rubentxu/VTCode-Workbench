@@ -17,26 +17,25 @@
 use crate::domain::action::UiAction;
 use crate::domain::effect::UiEffect;
 use crate::domain::state::{
-    ApprovalRequest, CollabState, ComposerState, CommandPaletteState, DiffState, FilePickerState,
-    McpState, PanelState, SessionSummary, SessionUiState, StatusBarState,
-    TimelineState, ToolState,
+    ApprovalRequest, CollabState, CommandPaletteState, ComposerState, DiffState, FilePickerState,
+    McpState, PanelState, SessionSummary, SessionUiState, StatusBarState, TimelineState, ToolState,
 };
 use crate::domain::types::ActivePanel;
 use crate::domain::view::UiSnapshot;
 
 /// The complete UI state — aggregate root.
 #[derive(Debug, Clone)]
- pub struct UiState {
-     pub session: SessionUiState,
-     pub timeline: TimelineState,
-     pub composer: ComposerState,
-     pub command_palette: CommandPaletteState,
-     pub file_picker: FilePickerState,
-     pub approvals: crate::domain::state::ApprovalState,
-     pub tools: ToolState,
-     pub diffs: DiffState,
-     pub panels: PanelState,
-     pub status: StatusBarState,
+pub struct UiState {
+    pub session: SessionUiState,
+    pub timeline: TimelineState,
+    pub composer: ComposerState,
+    pub command_palette: CommandPaletteState,
+    pub file_picker: FilePickerState,
+    pub approvals: crate::domain::state::ApprovalState,
+    pub tools: ToolState,
+    pub diffs: DiffState,
+    pub panels: PanelState,
+    pub status: StatusBarState,
     pub settings: crate::domain::state::SettingsState,
     pub sessions: crate::domain::state::SessionsState,
     pub mcp: McpState,
@@ -67,15 +66,15 @@ impl Default for UiState {
             sessions: crate::domain::state::SessionsState::default(),
             mcp: McpState::default(),
             collab: CollabState::default(),
-         }
+        }
     }
 }
 
 impl UiState {
     /// Project the current state into a renderable snapshot.
     pub fn to_snapshot(&self) -> UiSnapshot {
-        use crate::domain::view::*;
         use crate::domain::types::ToolCallStatus;
+        use crate::domain::view::*;
 
         UiSnapshot {
             session: SessionView {
@@ -107,7 +106,9 @@ impl UiState {
                         timestamp,
                     } => TimelineItemView {
                         id: id.clone(),
-                        item_type: TimelineItemType::AssistantMessage { streaming: *streaming },
+                        item_type: TimelineItemType::AssistantMessage {
+                            streaming: *streaming,
+                        },
                         content: content.clone(),
                         timestamp: timestamp.to_rfc3339(),
                     },
@@ -327,7 +328,9 @@ impl UiState {
                                 McpServerStatusView::Disconnected
                             }
                             crate::domain::state::McpServerStatus::Error(msg) => {
-                                McpServerStatusView::Error { message: msg.clone() }
+                                McpServerStatusView::Error {
+                                    message: msg.clone(),
+                                }
                             }
                         },
                         tools: s
@@ -427,7 +430,9 @@ pub fn reduce(state: &mut UiState, action: UiAction) -> Vec<UiEffect> {
             state.command_palette.close();
             state.session.start_run();
             // Slash commands are handled by sending as a message
-            vec![UiEffect::SendMessageToAgent { text: format!("/{command}") }]
+            vec![UiEffect::SendMessageToAgent {
+                text: format!("/{command}"),
+            }]
         }
 
         UiAction::SelectSuggestion { id } => {
@@ -494,7 +499,11 @@ pub fn reduce(state: &mut UiState, action: UiAction) -> Vec<UiEffect> {
 
         UiAction::SaveSession { name } => {
             use chrono::Utc;
-            let id = state.session.id.clone().unwrap_or_else(|| crate::domain::types::SessionId::new());
+            let id = state
+                .session
+                .id
+                .clone()
+                .unwrap_or_else(|| crate::domain::types::SessionId::new());
             let summary = SessionSummary {
                 id: id.clone(),
                 name,
@@ -616,7 +625,11 @@ pub fn reduce(state: &mut UiState, action: UiAction) -> Vec<UiEffect> {
             Vec::new()
         }
 
-        UiAction::SetMcpToolEnabled { server, tool, enabled } => {
+        UiAction::SetMcpToolEnabled {
+            server,
+            tool,
+            enabled,
+        } => {
             if let Some(s) = state.mcp.servers.iter_mut().find(|s| s.name == server) {
                 if let Some(t) = s.tools.iter_mut().find(|t| t.name == tool) {
                     t.enabled = enabled;
@@ -661,9 +674,7 @@ pub fn reduce(state: &mut UiState, action: UiAction) -> Vec<UiEffect> {
 
         UiAction::JoinCollabSession { invite_code } => {
             state.collab.activate();
-            vec![crate::domain::effect::UiEffect::JoinCollabSession {
-                invite_code,
-            }]
+            vec![crate::domain::effect::UiEffect::JoinCollabSession { invite_code }]
         }
 
         UiAction::LeaveCollabSession => {
@@ -673,18 +684,23 @@ pub fn reduce(state: &mut UiState, action: UiAction) -> Vec<UiEffect> {
         }
 
         UiAction::UpdateCursorPosition { file, line, column } => {
-            let cursor = crate::domain::state::CursorPosition { file: file.clone(), line, column };
+            let cursor = crate::domain::state::CursorPosition {
+                file: file.clone(),
+                line,
+                column,
+            };
             if let Some(user) = state.collab.local_user.as_mut() {
                 user.cursor = Some(cursor);
             }
-            vec![crate::domain::effect::UiEffect::BroadcastCursor {
-                file,
-                line,
-                column,
-            }]
+            vec![crate::domain::effect::UiEffect::BroadcastCursor { file, line, column }]
         }
 
-        UiAction::CollabUserJoined { id, name, avatar, color } => {
+        UiAction::CollabUserJoined {
+            id,
+            name,
+            avatar,
+            color,
+        } => {
             state.collab.add_user(crate::domain::state::CollabUser {
                 id,
                 name,
@@ -700,7 +716,12 @@ pub fn reduce(state: &mut UiState, action: UiAction) -> Vec<UiEffect> {
             Vec::new()
         }
 
-        UiAction::CollabCursorMoved { user_id, file, line, column } => {
+        UiAction::CollabCursorMoved {
+            user_id,
+            file,
+            line,
+            column,
+        } => {
             state.collab.update_cursor(
                 &user_id,
                 Some(crate::domain::state::CursorPosition { file, line, column }),
@@ -814,7 +835,9 @@ pub fn apply_runtime_event(state: &mut UiState, event: crate::domain::event::Run
 
         RuntimeEvent::ReasoningStage { stage } => {
             if let Some(s) = &stage {
-                state.status.set_item("reasoning", s, crate::domain::types::StatusTone::Info);
+                state
+                    .status
+                    .set_item("reasoning", s, crate::domain::types::StatusTone::Info);
             }
         }
 
@@ -823,7 +846,9 @@ pub fn apply_runtime_event(state: &mut UiState, event: crate::domain::event::Run
         }
 
         RuntimeEvent::Error { message } => {
-            state.status.set_item("error", &message, crate::domain::types::StatusTone::Error);
+            state
+                .status
+                .set_item("error", &message, crate::domain::types::StatusTone::Error);
         }
     }
 }
@@ -834,19 +859,24 @@ mod tests {
     use crate::domain::action::UiAction;
     use crate::domain::effect::UiEffect;
     use crate::domain::event::RuntimeEvent;
-    use crate::domain::types::ToolCallId;
     use crate::domain::state::{McpServerStatus, McpServerView, McpToolView};
+    use crate::domain::types::ToolCallId;
 
     #[test]
     fn submit_message_adds_to_timeline_and_produces_effect() {
         let mut state = UiState::default();
 
-        let effects = reduce(&mut state, UiAction::SubmitMessage {
-            text: "hello agent".to_string(),
-        });
+        let effects = reduce(
+            &mut state,
+            UiAction::SubmitMessage {
+                text: "hello agent".to_string(),
+            },
+        );
 
         assert_eq!(effects.len(), 1);
-        assert!(matches!(&effects[0], UiEffect::SendMessageToAgent { text } if text == "hello agent"));
+        assert!(
+            matches!(&effects[0], UiEffect::SendMessageToAgent { text } if text == "hello agent")
+        );
         assert_eq!(state.timeline.len(), 1);
         assert!(state.composer.text.is_empty());
         assert!(state.session.is_running);
@@ -856,9 +886,12 @@ mod tests {
     fn submit_empty_message_is_ignored() {
         let mut state = UiState::default();
 
-        let effects = reduce(&mut state, UiAction::SubmitMessage {
-            text: "   ".to_string(),
-        });
+        let effects = reduce(
+            &mut state,
+            UiAction::SubmitMessage {
+                text: "   ".to_string(),
+            },
+        );
 
         assert!(effects.is_empty());
         assert!(state.timeline.is_empty());
@@ -868,12 +901,18 @@ mod tests {
     fn assistant_delta_appends_to_timeline() {
         let mut state = UiState::default();
 
-        apply_runtime_event(&mut state, RuntimeEvent::AssistantDelta {
-            content: "Hello ".to_string(),
-        });
-        apply_runtime_event(&mut state, RuntimeEvent::AssistantDelta {
-            content: "world".to_string(),
-        });
+        apply_runtime_event(
+            &mut state,
+            RuntimeEvent::AssistantDelta {
+                content: "Hello ".to_string(),
+            },
+        );
+        apply_runtime_event(
+            &mut state,
+            RuntimeEvent::AssistantDelta {
+                content: "world".to_string(),
+            },
+        );
 
         assert_eq!(state.timeline.len(), 1);
     }
@@ -883,9 +922,12 @@ mod tests {
         let mut state = UiState::default();
         state.session.start_run();
 
-        apply_runtime_event(&mut state, RuntimeEvent::AssistantDelta {
-            content: "response".to_string(),
-        });
+        apply_runtime_event(
+            &mut state,
+            RuntimeEvent::AssistantDelta {
+                content: "response".to_string(),
+            },
+        );
         apply_runtime_event(&mut state, RuntimeEvent::AssistantComplete);
 
         assert!(!state.session.is_running);
@@ -896,12 +938,15 @@ mod tests {
         let mut state = UiState::default();
         let id = ToolCallId::new();
 
-        apply_runtime_event(&mut state, RuntimeEvent::ToolCallRequested {
-            id: id.clone(),
-            tool_name: "shell".to_string(),
-            args: serde_json::json!({"command": "rm -rf /"}),
-            requires_approval: true,
-        });
+        apply_runtime_event(
+            &mut state,
+            RuntimeEvent::ToolCallRequested {
+                id: id.clone(),
+                tool_name: "shell".to_string(),
+                args: serde_json::json!({"command": "rm -rf /"}),
+                requires_approval: true,
+            },
+        );
 
         assert!(state.approvals.has_pending());
 
@@ -958,13 +1003,30 @@ mod tests {
         let mut state = UiState::default();
         assert!(state.mcp.servers.is_empty());
 
-        let effects = reduce(&mut state, UiAction::ConnectMcpServer { name: "test-server".to_string() });
-        assert!(matches!(&effects[0], UiEffect::ConnectMcpServer { name } if name == "test-server"));
+        let effects = reduce(
+            &mut state,
+            UiAction::ConnectMcpServer {
+                name: "test-server".to_string(),
+            },
+        );
+        assert!(
+            matches!(&effects[0], UiEffect::ConnectMcpServer { name } if name == "test-server")
+        );
         assert_eq!(state.mcp.servers.len(), 1);
-        assert!(matches!(state.mcp.servers[0].status, McpServerStatus::Connecting));
+        assert!(matches!(
+            state.mcp.servers[0].status,
+            McpServerStatus::Connecting
+        ));
 
-        let effects = reduce(&mut state, UiAction::DisconnectMcpServer { name: "test-server".to_string() });
-        assert!(matches!(&effects[0], UiEffect::DisconnectMcpServer { name } if name == "test-server"));
+        let effects = reduce(
+            &mut state,
+            UiAction::DisconnectMcpServer {
+                name: "test-server".to_string(),
+            },
+        );
+        assert!(
+            matches!(&effects[0], UiEffect::DisconnectMcpServer { name } if name == "test-server")
+        );
         assert!(state.mcp.servers.is_empty());
     }
 
@@ -976,23 +1038,26 @@ mod tests {
         state.mcp.servers.push(McpServerView {
             name: "test".to_string(),
             status: McpServerStatus::Connected,
-            tools: vec![
-                McpToolView {
-                    name: "tool1".to_string(),
-                    description: "A test tool".to_string(),
-                    provider: "test-provider".to_string(),
-                    enabled: true,
-                },
-            ],
+            tools: vec![McpToolView {
+                name: "tool1".to_string(),
+                description: "A test tool".to_string(),
+                provider: "test-provider".to_string(),
+                enabled: true,
+            }],
         });
 
-        let effects = reduce(&mut state, UiAction::SetMcpToolEnabled {
-            server: "test".to_string(),
-            tool: "tool1".to_string(),
-            enabled: false,
-        });
-        assert!(matches!(&effects[0], UiEffect::SetMcpToolEnabled { server, tool, enabled }
-            if server == "test" && tool == "tool1" && !enabled));
+        let effects = reduce(
+            &mut state,
+            UiAction::SetMcpToolEnabled {
+                server: "test".to_string(),
+                tool: "tool1".to_string(),
+                enabled: false,
+            },
+        );
+        assert!(
+            matches!(&effects[0], UiEffect::SetMcpToolEnabled { server, tool, enabled }
+            if server == "test" && tool == "tool1" && !enabled)
+        );
         assert!(!state.mcp.servers[0].tools[0].enabled);
     }
 
@@ -1050,13 +1115,15 @@ mod tests {
     fn deactivate_collab_clears_state() {
         let mut state = UiState::default();
         state.collab.activate();
-        state.collab.set_local_user(crate::domain::state::CollabUser {
-            id: "local".to_string(),
-            name: "Local User".to_string(),
-            avatar: "L".to_string(),
-            color: "#ff0000".to_string(),
-            cursor: None,
-        });
+        state
+            .collab
+            .set_local_user(crate::domain::state::CollabUser {
+                id: "local".to_string(),
+                name: "Local User".to_string(),
+                avatar: "L".to_string(),
+                color: "#ff0000".to_string(),
+                cursor: None,
+            });
         state.collab.add_user(crate::domain::state::CollabUser {
             id: "remote1".to_string(),
             name: "Remote User".to_string(),
@@ -1082,14 +1149,19 @@ mod tests {
         let mut state = UiState::default();
         assert!(!state.collab.is_active);
 
-        let effects = reduce(&mut state, UiAction::JoinCollabSession {
-            invite_code: "ABC123".to_string(),
-        });
+        let effects = reduce(
+            &mut state,
+            UiAction::JoinCollabSession {
+                invite_code: "ABC123".to_string(),
+            },
+        );
 
         assert!(state.collab.is_active);
         assert_eq!(effects.len(), 1);
-        assert!(matches!(&effects[0], UiEffect::JoinCollabSession { invite_code }
-            if invite_code == "ABC123"));
+        assert!(
+            matches!(&effects[0], UiEffect::JoinCollabSession { invite_code }
+            if invite_code == "ABC123")
+        );
     }
 
     #[test]
@@ -1116,12 +1188,15 @@ mod tests {
     fn collab_user_joined_adds_remote_user() {
         let mut state = UiState::default();
 
-        reduce(&mut state, UiAction::CollabUserJoined {
-            id: "user1".to_string(),
-            name: "Alice".to_string(),
-            avatar: "A".to_string(),
-            color: "#ff00ff".to_string(),
-        });
+        reduce(
+            &mut state,
+            UiAction::CollabUserJoined {
+                id: "user1".to_string(),
+                name: "Alice".to_string(),
+                avatar: "A".to_string(),
+                color: "#ff00ff".to_string(),
+            },
+        );
 
         assert!(state.collab.has_remote_users());
         assert_eq!(state.collab.remote_users.len(), 1);
@@ -1133,18 +1208,24 @@ mod tests {
     fn collab_user_joined_prevents_duplicates() {
         let mut state = UiState::default();
 
-        reduce(&mut state, UiAction::CollabUserJoined {
-            id: "user1".to_string(),
-            name: "Alice".to_string(),
-            avatar: "A".to_string(),
-            color: "#ff00ff".to_string(),
-        });
-        reduce(&mut state, UiAction::CollabUserJoined {
-            id: "user1".to_string(),
-            name: "Alice Renamed".to_string(),
-            avatar: "AR".to_string(),
-            color: "#ffff00".to_string(),
-        });
+        reduce(
+            &mut state,
+            UiAction::CollabUserJoined {
+                id: "user1".to_string(),
+                name: "Alice".to_string(),
+                avatar: "A".to_string(),
+                color: "#ff00ff".to_string(),
+            },
+        );
+        reduce(
+            &mut state,
+            UiAction::CollabUserJoined {
+                id: "user1".to_string(),
+                name: "Alice Renamed".to_string(),
+                avatar: "AR".to_string(),
+                color: "#ffff00".to_string(),
+            },
+        );
 
         assert_eq!(state.collab.remote_users.len(), 1);
         assert_eq!(state.collab.remote_users[0].name, "Alice"); // unchanged
@@ -1168,7 +1249,12 @@ mod tests {
             cursor: None,
         });
 
-        reduce(&mut state, UiAction::CollabUserLeft { id: "user1".to_string() });
+        reduce(
+            &mut state,
+            UiAction::CollabUserLeft {
+                id: "user1".to_string(),
+            },
+        );
 
         assert_eq!(state.collab.remote_users.len(), 1);
         assert_eq!(state.collab.remote_users[0].id, "user2");
@@ -1177,27 +1263,41 @@ mod tests {
     #[test]
     fn update_cursor_position_updates_local_user_cursor() {
         let mut state = UiState::default();
-        state.collab.set_local_user(crate::domain::state::CollabUser {
-            id: "local".to_string(),
-            name: "Me".to_string(),
-            avatar: "M".to_string(),
-            color: "#ffffff".to_string(),
-            cursor: None,
-        });
+        state
+            .collab
+            .set_local_user(crate::domain::state::CollabUser {
+                id: "local".to_string(),
+                name: "Me".to_string(),
+                avatar: "M".to_string(),
+                color: "#ffffff".to_string(),
+                cursor: None,
+            });
 
-        let effects = reduce(&mut state, UiAction::UpdateCursorPosition {
-            file: "src/main.rs".to_string(),
-            line: 42,
-            column: 10,
-        });
+        let effects = reduce(
+            &mut state,
+            UiAction::UpdateCursorPosition {
+                file: "src/main.rs".to_string(),
+                line: 42,
+                column: 10,
+            },
+        );
 
-        let cursor = state.collab.local_user.as_ref().unwrap().cursor.as_ref().unwrap();
+        let cursor = state
+            .collab
+            .local_user
+            .as_ref()
+            .unwrap()
+            .cursor
+            .as_ref()
+            .unwrap();
         assert_eq!(cursor.file, "src/main.rs");
         assert_eq!(cursor.line, 42);
         assert_eq!(cursor.column, 10);
         assert_eq!(effects.len(), 1);
-        assert!(matches!(&effects[0], UiEffect::BroadcastCursor { file, line, column }
-            if file == "src/main.rs" && *line == 42 && *column == 10));
+        assert!(
+            matches!(&effects[0], UiEffect::BroadcastCursor { file, line, column }
+            if file == "src/main.rs" && *line == 42 && *column == 10)
+        );
     }
 
     #[test]
@@ -1207,15 +1307,20 @@ mod tests {
 
         // Even without a local user, the broadcast effect is produced
         // (the cursor might come from a remote source that needs forwarding)
-        let effects = reduce(&mut state, UiAction::UpdateCursorPosition {
-            file: "src/main.rs".to_string(),
-            line: 42,
-            column: 10,
-        });
+        let effects = reduce(
+            &mut state,
+            UiAction::UpdateCursorPosition {
+                file: "src/main.rs".to_string(),
+                line: 42,
+                column: 10,
+            },
+        );
 
         assert_eq!(effects.len(), 1);
-        assert!(matches!(&effects[0], UiEffect::BroadcastCursor { file, line, column }
-            if file == "src/main.rs" && *line == 42 && *column == 10));
+        assert!(
+            matches!(&effects[0], UiEffect::BroadcastCursor { file, line, column }
+            if file == "src/main.rs" && *line == 42 && *column == 10)
+        );
     }
 
     #[test]
@@ -1229,12 +1334,15 @@ mod tests {
             cursor: None,
         });
 
-        reduce(&mut state, UiAction::CollabCursorMoved {
-            user_id: "user1".to_string(),
-            file: "src/lib.rs".to_string(),
-            line: 100,
-            column: 5,
-        });
+        reduce(
+            &mut state,
+            UiAction::CollabCursorMoved {
+                user_id: "user1".to_string(),
+                file: "src/lib.rs".to_string(),
+                line: 100,
+                column: 5,
+            },
+        );
 
         let cursor = state.collab.remote_users[0].cursor.as_ref().unwrap();
         assert_eq!(cursor.file, "src/lib.rs");
@@ -1247,13 +1355,15 @@ mod tests {
         let mut state = UiState::default();
         assert_eq!(state.collab.user_count(), 0);
 
-        state.collab.set_local_user(crate::domain::state::CollabUser {
-            id: "local".to_string(),
-            name: "Me".to_string(),
-            avatar: "M".to_string(),
-            color: "#ffffff".to_string(),
-            cursor: None,
-        });
+        state
+            .collab
+            .set_local_user(crate::domain::state::CollabUser {
+                id: "local".to_string(),
+                name: "Me".to_string(),
+                avatar: "M".to_string(),
+                color: "#ffffff".to_string(),
+                cursor: None,
+            });
         assert_eq!(state.collab.user_count(), 1);
 
         state.collab.add_user(crate::domain::state::CollabUser {
@@ -1277,17 +1387,19 @@ mod tests {
     fn collab_snapshot_serialization() {
         let mut state = UiState::default();
         state.collab.activate();
-        state.collab.set_local_user(crate::domain::state::CollabUser {
-            id: "local".to_string(),
-            name: "Me".to_string(),
-            avatar: "M".to_string(),
-            color: "#ffffff".to_string(),
-            cursor: Some(crate::domain::state::CursorPosition {
-                file: "src/main.rs".to_string(),
-                line: 10,
-                column: 5,
-            }),
-        });
+        state
+            .collab
+            .set_local_user(crate::domain::state::CollabUser {
+                id: "local".to_string(),
+                name: "Me".to_string(),
+                avatar: "M".to_string(),
+                color: "#ffffff".to_string(),
+                cursor: Some(crate::domain::state::CursorPosition {
+                    file: "src/main.rs".to_string(),
+                    line: 10,
+                    column: 5,
+                }),
+            });
         state.collab.add_user(crate::domain::state::CollabUser {
             id: "remote1".to_string(),
             name: "Alice".to_string(),
@@ -1310,13 +1422,15 @@ mod tests {
     #[test]
     fn collab_find_user() {
         let mut state = UiState::default();
-        state.collab.set_local_user(crate::domain::state::CollabUser {
-            id: "local".to_string(),
-            name: "Me".to_string(),
-            avatar: "M".to_string(),
-            color: "#ffffff".to_string(),
-            cursor: None,
-        });
+        state
+            .collab
+            .set_local_user(crate::domain::state::CollabUser {
+                id: "local".to_string(),
+                name: "Me".to_string(),
+                avatar: "M".to_string(),
+                color: "#ffffff".to_string(),
+                cursor: None,
+            });
         state.collab.add_user(crate::domain::state::CollabUser {
             id: "remote1".to_string(),
             name: "Alice".to_string(),

@@ -11,7 +11,7 @@ async fn main() -> Result<()> {
 
     let addr = "127.0.0.1:3000";
     // Static files from Leptos trunk build
-    let static_dir = "../vtcode-workbench-leptos/dist";
+    let static_dir = "./vtcode-workbench-leptos/dist";
 
     vtcode_web_server::run_server(addr, static_dir).await
 }

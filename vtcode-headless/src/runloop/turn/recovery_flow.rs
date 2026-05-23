@@ -12,7 +12,6 @@ use vtcode_core::ui::tui::{
 };
 
 use crate::runloop::turn::headless_overlay::{OverlayWaitOutcome, show_overlay_and_wait};
-use crate::runloop::turn::context::HeadlessCtrlCState;
 
 pub(crate) struct RecoveryPromptBuilder {
     pub(crate) title: String,

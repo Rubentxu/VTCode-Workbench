@@ -1,0 +1,15 @@
+{
+  "name": "vtcode-e2e",
+  "version": "1.0.0",
+  "description": "E2E tests for VTCode Workbench",
+  "scripts": {
+    "test": "playwright test",
+    "test:headed": "playwright test --headed",
+    "test:ui": "playwright test --ui",
+    "test:debug": "playwright test --debug",
+    "test:server": "cargo run -p vtcode-web-server & sleep 3 && playwright test && pkill -f vtcode-web-server"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.40.0"
+  }
+}

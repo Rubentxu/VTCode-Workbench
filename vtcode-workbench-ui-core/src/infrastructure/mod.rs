@@ -7,6 +7,7 @@
 //! Design principle: **Dependency Inversion (D)**
 //! The domain defines the trait (port). This layer implements it.
 
+pub mod bridge;
 #[cfg(feature = "tokio")]
 pub mod bridge_stub;
 #[cfg(feature = "tokio")]
